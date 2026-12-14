@@ -1,0 +1,68 @@
+# Magic Hand — Project specification
+
+**Status:** Pre-production · draft for owner review  
+**Decision source:** Review 1 Checklist planning discussion
+
+**Confirmed** means the design was agreed in the planning chat. **Proposed** means a working direction or candidate behavior awaits validation or approval. **Unknown** means the decision or evidence is still open. These labels describe the plan. Implementation and test status are tracked in [ROADMAP.md](ROADMAP.md) and [TESTING.md](TESTING.md).
+
+## Confirmed game design
+
+Magic Hand is a low-poly, first-person fantasy arena survival game for desktop browsers. It is for players who enjoy niche, immersive games that reward patience, practice and mastery. The challenge should come from learning spells and making decisions under pressure. Correct gestures that the camera fails to recognize are a usability problem.
+
+- **Arena.** A small open field with a few hills, scattered trees and optional rocks. Use low-poly human enemies in a medieval fantasy setting.
+- **Controls.** Move with WASD, aim with the mouse, sprint with Shift and jump with Space. While airborne, retain momentum and allow minor directional adjustments. Exact movement tuning is open.
+- **Combat.** Fight endlessly escalating waves until death. Enemy attacks have readable wind-up, attack and recovery phases. The between-wave design gives the player unlimited preparation time and lets them manually start the next wave. Health and unused spells carry over. Healing comes from magic only.
+- **Health.** Start at 100 HP. There is no passive regeneration or post-hit invulnerability. Enemy attacks resolve at distinct intervals. Death ends the run.
+- **Score.** Defeated enemies drop collectible coins. Collecting coins increases the score, which starts at zero and is shown on death. Coins serve as score only. Wave count and other run statistics supplement it.
+- **Beta scope.** Focus on survival and the existing spell system. Puzzles, quests, progression, spell unlocks, permanent upgrades and gesture-only movement are deferred.
+
+| Enemy | Role | Attack warning and response window |
+| --- | --- | --- |
+| Swordsman | Closing melee attacker | Raises sword before a quick strike |
+| Battle Mage | Keeps distance and fires projectiles | Gathers visible magic before firing |
+| Heavy Knight | Slow, durable melee threat | Raises weapon and shows a red ground indicator before an area attack |
+
+The approved initial coin drops are 1, 2 and 3 for Swordsman, Battle Mage and Heavy Knight respectively. Keep these tunable. Exact wave counts, escalation formula, attack timings, damage and health values for enemies are open.
+
+## Confirmed spell rules
+
+Combat and spell casting run in real time. Slow motion is available as a development and testing concept only. A player can cast two instant spells through hand transitions or prepare a rune to use later. Draw a rune with the index finger after transitioning from a fist to an extended index finger. A recognized rune stores one spell. Number keys select one of five slots and left-click releases the selected spell. A stored spell is consumed on use and duplicate copies may occupy separate slots. Instant spells bypass inventory. The game uses no mana.
+
+| Spell | Input and category | Intended effect |
+| --- | --- | --- |
+| Barrier | Open palm → fist · instant defense | Creates a protective shield around the player |
+| Arcane Burst | Fist → open palm · instant offense | Damages and knocks back nearby enemies |
+| Fireball | Rune · stored offense | Launches a fire projectile |
+| Lightning Bolt | Rune · stored offense | Immediately strikes the aimed target |
+| Heal | Rune · stored healing | Restores lost HP up to the health cap |
+| Blink | Rune · stored movement | Teleports a short distance forward |
+| Haste | Rune · stored movement | Increases movement speed temporarily |
+| Leap | Rune · stored movement | Launches the player upward, above a normal jump |
+
+## Open spell and run decisions
+
+| Decision | Status and working proposal |
+| --- | --- |
+| Casting hand | **Open.** Let the player choose either hand in settings. Default and mirroring behavior are undecided. |
+| Ending a rune | **Open.** Close the fist to recognize and store a rune. Resolve this input in the current drawing state to avoid triggering Barrier or another spell. |
+| Inventory full | **Open.** Reject the new spell and show feedback. Keep the five existing spells. |
+| Unrecognized rune | **Open.** Show a failure indicator and leave the inventory and effects unchanged. |
+| Tracking loss | **Open.** Cancel an unfinished gesture and reset transition history on reacquisition. |
+| Repeated casting | **Open.** Evaluate cooldowns, especially for Barrier and Arcane Burst. Applicability, durations and gesture debounce are undecided. |
+| Camera unavailable | **Open.** Propose a keyboard input adapter for development and automated testing. A player-facing fallback mode is undecided. |
+| Rune and movement tuning | **Open.** Rune shapes and templates, confidence thresholds, spell potency and durations, Blink collision behavior, Leap height, exact air control and airborne casting are for the prototype and playtests. |
+| Wave and retry controls | **Open.** Start-next-wave key, restart flow, HUD layout and save-failure UX are undecided. |
+
+Local-only webcam processing with no recording or uploads is the privacy baseline for the technical plan. See [ARCHITECTURE.md](ARCHITECTURE.md).
+
+## Five approved user stories
+
+| Story | Player goal | Acceptance checks |
+| --- | --- | --- |
+| S1 · Account access | Create an account and sign in to keep survival records. | Register with a unique username and password. Reject duplicates and incorrect credentials. Store passwords securely hashed. Sign in and sign out. Require authentication to access private records. |
+| S2 · Gameplay | Survive waves with gesture magic and collect coins to improve my score. | Start at 100 HP and zero coins. Move with WASD and aim with the mouse. Recognize the agreed hand transitions and runes. Store up to five single-use spells. Verify effects across offense, defense, healing and movement. Drop collectible coins on enemy defeat, count pickups toward score and continue through waves until death. Display final score on death. |
+| S3 · Saving results | Automatically keep a record of each completed run. | Save once on death for the signed-in player. Store collected coins, highest wave reached, enemies defeated, combat survival time excluding preparation, and date/time. Records survive closing the game. Reject ownership overrides and prevent duplicate saves of one run. |
+| S4 · Personal dashboard | See my past runs and personal bests so I can track improvement. | Show highest coin score and highest wave, plus runs newest first. Refresh after a completed run and show a useful empty state. Block access for logged-out users and keep each player's history private. |
+| S5 · Account management | View and update my account details securely. | View my own info and update username and password. Require the current password for a password change. Reject invalid or duplicate usernames and changes to other accounts. Preserve updates after logout and keep existing run records. |
+
+Private history is in scope. Account deletion, password recovery, email verification and public leaderboards were discussed as beta deferrals. See [TESTING.md](TESTING.md) for planned verification.
