@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="The IS218 Creative Project research and development plan for Magic Hand, a webcam-controlled fantasy survival game.">
+  <title>Magic Hand | Creative Project Research</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap header-row">
+      <a class="wordmark" href="#content">Magic Hand</a>
+      <nav aria-label="Main navigation">
+        <a href="#research">Research</a>
+        <a href="#plan">Project plan</a>
+        <a href="https://github.com/timothyson39-wq/magic-hand/tree/plan">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="content" tabindex="-1">
+    <section class="hero" aria-labelledby="site-title">
+      <div class="wrap">
+        <p class="eyebrow">IS218 Creative Project · Review 1</p>
+        <h1 id="site-title">Magic Hand</h1>
+        <p class="intro">A first-person fantasy survival game where you cast spells with hand gestures tracked by your webcam.</p>
+        <p class="muted">Designed for PC players who enjoy learning demanding controls and getting better through practice. Move with the keyboard, aim with the mouse, and collect coins from defeated enemies as you survive waves in a small, low-poly arena.</p>
+        <a class="button" href="#research">Read the research</a>
+      </div>
+    </section>
+
+    <div class="wrap">
+      <section class="section" aria-labelledby="casting-title">
+        <h2 id="casting-title">How casting works</h2>
+        <div class="cards">
+          <article class="card">
+            <h3>Instant gesture</h3>
+            <p>Close an open palm into a fist to cast <strong>Barrier</strong> immediately. Open a fist to trigger <strong>Arcane Burst</strong>.</p>
+          </article>
+          <article class="card">
+            <h3>Stored rune</h3>
+            <p>Extend your index finger from a fist and draw a rune. A recognized rune fills one of five slots. Select a slot with a number key and left-click to cast its spell once.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="section" id="research" aria-labelledby="research-title">
+        <h2 id="research-title">Research</h2>
+        <p class="question">Can a laptop webcam recognize intentional casts quickly enough for real-time combat?</p>
+        <dl class="sources">
+          <div>
+            <dt>Google AI Edge · MediaPipe Hand Landmarker</dt>
+            <dd>MediaPipe provides hand landmarks and handedness. Its web example runs detection synchronously, so the prototype will check whether tracking interrupts smooth gameplay. <a href="https://developers.google.com/edge/mediapipe/solutions/vision/hand_landmarker?tab=Web">Hand Landmarker documentation</a></dd>
+          </div>
+          <div>
+            <dt>Wobbrock, Wilson and Li · $1 Unistroke Recognizer (2007)</dt>
+            <dd>The recognizer compares a two-dimensional stroke with templates. That makes it a candidate for an initial set of distinct, single-stroke runes. <a href="https://depts.washington.edu/acelab/proj/dollar/index.html">Authors’ project and paper</a></dd>
+          </div>
+        </dl>
+        <p class="muted">Source review recorded on <time datetime="2026-12-11">December 11, 2026</time>.</p>
+        <p><strong>Design decision.</strong> Use hand-pose transitions for instant spells and fingertip paths for stored runes. Keep webcam processing on the player’s device.</p>
+        <p><strong>Assumptions to test.</strong> The laptop can track a drawing hand under different conditions, distinguish similar runes, and respond quickly enough during combat. Prototype measurements are pending.</p>
+      </section>
+
+      <section class="section" id="plan" aria-labelledby="plan-title">
+        <h2 id="plan-title">Project plan</h2>
+        <p>A grid delivery game offered a smaller build, and Scrap Rush offered repeatable survival rounds. Magic Hand keeps the small, repeatable arena and adds a casting mechanic players can learn and master.</p>
+        <dl class="plan-list">
+          <div>
+            <dt>Dream</dt>
+            <dd>A replayable arena game where practicing gesture spells helps players survive longer.</dd>
+          </div>
+          <div>
+            <dt>Promise · proposed first playable slice</dt>
+            <dd>One arena, one Swordsman enemy type, one instant spell, and one stored rune. Clear a wave, collect a coin, and see your score when the run ends.</dd>
+          </div>
+          <div>
+            <dt>Experiment · planned</dt>
+            <dd>Use a browser test page to compare gestures and runes in normal and dim light. Measure accuracy, response time, and unintended casts. Repeat key trials in the arena to check gameplay performance.</dd>
+          </div>
+        </dl>
+        <p class="doc-links">
+          <a href="https://github.com/timothyson39-wq/magic-hand/blob/plan/SPEC.md">Full specification</a>
+          <a href="https://github.com/timothyson39-wq/magic-hand/blob/plan/ARCHITECTURE.md">Technical plan</a>
+          <a href="https://github.com/timothyson39-wq/magic-hand/blob/plan/TESTING.md">Test plan</a>
+        </p>
+      </section>
+
+      <section class="section" aria-labelledby="review-title">
+        <h2 id="review-title">Review 1 record</h2>
+        <ul class="review-list">
+          <li><strong>Changed</strong> — Documented the game concept, casting decisions, and proposed first playable slice.</li>
+          <li><strong>Checked</strong> — Reviewed the two original technical sources linked above.</li>
+          <li><strong>Next</strong> — Ask a classmate to explain the two casting approaches from this page. Record their feedback, make a change, and repeat the check.</li>
+        </ul>
+        <p class="muted">Career Research cross-link and peer feedback are pending.</p>
+        <a href="https://github.com/timothyson39-wq/magic-hand/blob/plan/ROADMAP.md">Full Review 1 checklist</a>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">Magic Hand · IS218 Creative Project</div>
+  </footer>
+</body>
+</html>
