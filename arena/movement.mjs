@@ -97,6 +97,14 @@ export function takeOff(position, input, height = arena.jumpHeight) {
   };
 }
 
+export function launchLeap(position, input) {
+  if (position.leapUsed) return position;
+  const launch = position.vy === undefined
+    ? takeOff(position, input, arena.leapHeight)
+    : { ...position, vy: Math.sqrt(2 * arena.gravity * arena.leapHeight) };
+  return { ...launch, leapUsed: true };
+}
+
 export function advancePlayer(position, input, seconds) {
   const dt = Math.min(seconds, maxFrameSeconds);
   if (position.vy === undefined) {
@@ -120,7 +128,7 @@ export function advancePlayer(position, input, seconds) {
   if (height <= 0 && vy <= 0) return next;
   if (Math.abs(next.x) >= arena.halfWidth - arena.playerRadius) vx = 0;
   if (Math.abs(next.z) >= arena.halfDepth - arena.playerRadius) vz = 0;
-  return { ...next, height, vx, vz, vy: vy - arena.gravity * dt };
+  return { ...next, height, vx, vz, vy: vy - arena.gravity * dt, leapUsed: Boolean(position.leapUsed) };
 }
 
 export function eyeLevel(position) {

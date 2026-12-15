@@ -1,5 +1,5 @@
 import { createEnemy, createSwordsman, duel, enemyPace, enemyStats } from './swordsman.mjs';
-import { arena, blinkDestination, takeOff } from './movement.mjs';
+import { arena, blinkDestination, launchLeap } from './movement.mjs';
 
 const pickupRadius = 0.75;
 export const maxEnemiesPerWave = 4;
@@ -30,7 +30,7 @@ export function cycleSlot(run, deltaY) {
 }
 
 export function spellKey({ code, repeat }) {
-  if (code === 'Space') return repeat ? 'ignore' : 'cast';
+  if (code === 'KeyE') return repeat ? 'ignore' : 'cast';
   if (/^(Digit|Numpad)[1-5]$/.test(code)) return Number(code.at(-1)) - 1;
   return null;
 }
@@ -59,7 +59,7 @@ export function spendSelectedSpell(run) {
 
 export function castLeap(run, position, input) {
   if (!run.health || run.slots[run.selected] !== 'Leap') return { run, position };
-  const launched = takeOff(position, input, arena.leapHeight);
+  const launched = launchLeap(position, input);
   if (launched === position) return { run, position };
   return { run: spendSelectedSpell(run), position: launched };
 }

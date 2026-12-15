@@ -135,9 +135,12 @@ test('arena boots, shows an incoming attack, pauses on blur and restarts a guest
   press('Digit4');
   press('Space');
   frame();
+  assert.equal(get('#rune').hidden, true);
+  press('KeyE');
+  frame();
   assert.equal(get('#rune').textContent, 'Slot 4 is empty');
   assert.equal(get('#rune').hidden, false);
-  for (let i = 0; i < 61; i++) frame();
+  for (let i = 0; i < 60; i++) frame();
   assert.equal(get('#rune').hidden, true);
   assert.equal(get('#warnings').children[0].hidden, false);
   win.dispatchEvent(new Event('blur'));

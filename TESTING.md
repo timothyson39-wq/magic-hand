@@ -96,7 +96,7 @@ Each rendered frame advances up to three simulation steps of at most 50 ms each.
 
 ## Rune notices
 
-Short messages expire after two active seconds, while drawing guidance stays visible during the gesture. The entry-point test selects slot 4, casts with Space and checks that the empty-slot message clears. Pending check — try an offensive spell during preparation and confirm it stays stored with an explanation.
+Short messages expire after two active seconds, while drawing guidance stays visible during the gesture. The entry-point test selects slot 4, casts with E and checks that the empty-slot message clears. Pending check — try an offensive spell during preparation and confirm it stays stored with an explanation.
 
 ## Spell impact feedback
 
@@ -141,11 +141,11 @@ Prototype wave 5 introduces the armored knight. Automated checks cover the full-
 
 ## Leap
 
-The proposed upward line triggers a grounded launch in combat or preparation. Tests cover direction, minimum travel, instant-spell suppression, height, melee evasion and duplicate retention. Pending webcam check — compare raising the finger with a deliberate stroke after the steady hold. Try aiming down during Leap.
+The upward line prepares Leap in combat or preparation. Automated checks cover casting after a normal jump during ascent, at the peak and on descent. Tests cover direction, minimum travel, instant-spell suppression, height, melee evasion and duplicate retention. Pending webcam check — compare raising the finger with a deliberate stroke after the steady hold. Try aiming down during Leap.
 
 ## Jump
 
-E is the proposed jump key. The prototype uses a 1.1-meter arc and acceleration-limited steering. Automated checks cover momentum, landing, aiming from above, floor pickups and casting Blink midair. Pending playtest — check the camera arc near walls, sprint jumps, and E while moving and casting.
+Space jumps and E casts. The prototype uses a 1.1-meter arc and acceleration-limited steering. Automated checks cover momentum, landing, aiming from above, floor pickups and casting Blink midair. Pending playtest — check the camera arc near walls, sprint jumps, and Space while moving and casting.
 
 ## Sprint
 
@@ -187,7 +187,7 @@ The owner reported substantially better V recognition after the revision. Attemp
 
 ## Arena spell bar
 
-The owner confirmed slot switching and casting with Space. Automated checks cover five copies, overflow, empty selection, wraparound, Space repeat suppression, refilling a gap and wave carry-over. Pending webcam check — store five Fireballs during preparation, attempt a sixth, then start the wave and try both casting controls. Confirm the gold border follows selection and Barrier leaves the slots intact.
+The owner confirmed slot switching and casting with Space. Automated checks cover five copies, overflow, empty selection, wraparound, E repeat suppression, refilling a gap and wave carry-over. Pending webcam check — store five Fireballs during preparation, attempt a sixth, then start the wave and try both casting controls. Confirm the gold border follows selection and Barrier leaves the slots intact.
 
 ## Barrier prototype check
 
@@ -285,7 +285,7 @@ Each defeated Swordsman drops one coin. Walk over the coin to add one point. The
 | --- | --- |
 | Movement and world | Walk, aim, sprint, jump and land on several terrain slopes. Verify bounds and collisions. Airborne controls allow small corrections while momentum persists. Check Leap against a normal jump. |
 | Instant gestures | Replay palm → fist and fist → palm. Observe one appropriate instant effect per deliberate transition and unchanged inventory. Test ordinary movement, held poses and exits from rune drawing for accidental casts. |
-| Rune and slots | Start drawing from fist → index finger. Prepare six attempts with duplicates, cycle through empty and occupied slots in both directions, then use 1–5 to select directly. Cast with Space and left-click. Verify held Space does not repeat. Check a limit of five, one use per stored copy and independent instant abilities. |
+| Rune and slots | Start drawing from fist → index finger. Prepare six attempts with duplicates, cycle through empty and occupied slots in both directions, then use 1–5 to select directly. Cast with E and left-click. Verify held E does not repeat. Check a limit of five, one use per stored copy and independent instant abilities. |
 | Proposed recovery behavior | Simulate an invalid rune, full inventory, denied permission, camera disconnect and tracking loss in mid-stroke. Check the agreed behavior after decision approval. The current proposals are feedback for rejected runes and full slots, safe cancellation on tracking loss and a developer keyboard path. |
 | Spell effects | Check Fireball projectile damage, Lightning Bolt aim, Heal versus the HP cap, Barrier protection, Arcane Burst knockback without damage, and Blink, Haste and Leap movement. Verify tuned ranges and timings against the approved configuration when available. |
 | Enemies and health | Observe each wind-up, attack and recovery. Test consecutive valid hits, no between-hit protection, no damage every frame and no passive healing. Verify death ends the run. |

@@ -13,11 +13,12 @@ test('scroll cycles through all five slots including gaps, in both directions', 
   assert.equal(cycleSlot(run, -1).selected, 4);
 });
 
-test('number keys select directly and holding Space sends only one cast', () => {
+test('number keys select directly and holding E sends only one cast', () => {
   for (let n = 1; n <= 5; n++) assert.equal(spellKey({ code: 'Digit' + n }), n - 1);
   assert.equal(spellKey({ code: 'Digit6' }), null);
-  assert.equal(spellKey({ code: 'Space' }), 'cast');
-  assert.equal(spellKey({ code: 'Space', repeat: true }), 'ignore');
+  assert.equal(spellKey({ code: 'Space' }), null);
+  assert.equal(spellKey({ code: 'KeyE' }), 'cast');
+  assert.equal(spellKey({ code: 'KeyE', repeat: true }), 'ignore');
 });
 
 test('five duplicates fit, casting leaves a gap and the next rune refills it', () => {

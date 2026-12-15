@@ -312,7 +312,7 @@ function fireStoredSpell() {
 function releaseSelectedSpell() {
   if (run.slots[run.selected] === 'Leap') {
     const next = castLeap(run, position, movementInput());
-    notifyRune(next.run === run ? 'Airborne · Leap kept' : 'Leap cast');
+    notifyRune(next.run === run ? 'Leap kept · Land first' : position.vy === undefined ? 'Leap cast' : 'Double jump');
     run = next.run;
     position = next.position;
     updateSlots();
@@ -922,7 +922,7 @@ async function start() {
     }, { passive: false });
     window.addEventListener('keydown', event => {
       if (!isPlaying() || event.ctrlKey || event.altKey || event.metaKey || event.isComposing) return;
-      if (event.code === 'KeyE') {
+      if (event.code === 'Space') {
         event.preventDefault();
         if (!event.repeat) position = takeOff(position, movementInput());
         return;

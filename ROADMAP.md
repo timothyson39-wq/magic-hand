@@ -30,7 +30,7 @@
 
 ### Local gameplay checkpoint · December 15
 
-The progress branch includes six stored runes, both instant spells, Shift sprint, E jump and all three enemy types. Space still casts. Between waves the arena previews the next lineup and counts all uncollected coins. The entry guide scrolls on short screens. These are prototype defaults awaiting laptop playtesting.
+The progress branch includes six stored runes, both instant spells, Shift sprint, Space jump and all three enemy types. E or left-click casts. Between waves the arena previews the next lineup and counts all uncollected coins. The entry guide scrolls on short screens. These are prototype defaults awaiting laptop playtesting.
 
 Next, try a mixed wave with the webcam enabled. Compare Haste and Leap recognition with Blink, check whether the mage charge and knight warning are readable together, and verify that a finished run records coin score separately from enemies defeated. Leave the submitted review build unchanged.
 

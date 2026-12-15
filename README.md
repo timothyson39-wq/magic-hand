@@ -10,7 +10,7 @@ Use the `progress` branch and restart the local server before opening the arena.
 
 1. Open **Mouse sensitivity and effects** to tune look speed or reduce flashes. The original 100% speed remains the default.
 2. Enable the webcam and watch the fingertip circle change from cyan to gold. A coral circle marks where to resume after brief tracking loss.
-3. Draw a rune and close your fist. The plus sign marks the next storage slot. The gold border shows which slot Space will cast.
+3. Draw a rune and close your fist. The plus sign marks the next storage slot. The gold border shows which slot E will cast.
 4. Try the live previews. Blink shows its landing ring, Heal shows recoverable HP and Lightning Bolt estimates the number of targets. Hold a fist to see the Burst radius and target count.
 5. Between waves, follow the coin arrow for pickups. Amber octagons show where enemies will appear when you press N.
 
@@ -22,12 +22,12 @@ The [test notes](TESTING.md) distinguish automated checks from pending webcam, W
 | --- | --- |
 | WASD and mouse | Move and aim |
 | Hold either Shift | Sprint in the movement direction |
-| E | Jump with your current momentum and limited steering |
+| Space | Jump with your current momentum and limited steering |
 | Open palm → fist | Cast Barrier instantly |
 | Fist → open palm | Cast Arcane Burst instantly |
 | Fist → extend index finger | Start drawing a rune for storage |
 | 1–5 or mouse wheel | Select a slot, including empty slots |
-| Space or left-click | Cast the selected spell |
+| E or left-click | Cast the selected spell |
 
 The game runs in real time. The camera is intended for local gesture processing with no recording or uploads. The rune finish gesture, casting hand and camera fallback behavior are open. See [SPEC.md](SPEC.md).
 
@@ -47,13 +47,13 @@ The Swordsman walks toward you, raises its sword, and swings after a 0.8-second 
 
 For **Arcane Burst**, hold a fist until the purple star beside the five slots says **Open**, then show your palm. During combat this interrupts swings and pushes enemies within 3 meters back up to 6 meters without damage. It spends no slot. Purple ripples mark the cast location. All enemies whose bodies overlap the 3-meter circle flash violet, even behind other enemies. Walls can shorten the push. The HUD reports the number hit or that nobody was in range. The ring and timer show the 3-second cooldown, even if you missed. After Barrier or a rune, keep your fist closed for half a second to arm Burst deliberately.
 
-To fight back, draw the L-shaped **Fireball** rune as in the Gesture Lab. Each L fills the first empty slot, up to five. Scroll up for the previous slot or down for the next, wrapping through all five. Press 1–5 to select directly. Aim and press Space or left-click during combat to spend the gold-bordered slot. A miss still spends the spell. Switch to another loaded slot and cast again immediately. Each Fireball travels independently.
+To fight back, draw the L-shaped **Fireball** rune as in the Gesture Lab. Each L fills the first empty slot, up to five. Scroll up for the previous slot or down for the next, wrapping through all five. Press 1–5 to select directly. Aim and press E or left-click during combat to spend the gold-bordered slot. A miss still spends the spell. Switch to another loaded slot and cast again immediately. Each Fireball travels independently.
 
-For **Heal**, draw a V from top left to bottom center to top right in the preview, then close your fist. Select the green Heal slot and press Space or left-click to restore up to 25 HP. Heal works during combat and preparation with no cooldown or per-wave limit. At 100 HP the spell stays stored.
+For **Heal**, draw a V from top left to bottom center to top right in the preview, then close your fist. Select the green Heal slot and press E or left-click to restore up to 25 HP. Heal works during combat and preparation with no cooldown or per-wave limit. At 100 HP the spell stays stored.
 
-For **Blink**, draw a straight line from left to right across at least a fifth of the preview and close your fist. Select the blue slot and press Space or left-click. You teleport up to 5 meters forward, even through enemies, stopping at the farthest clear spot before a wall. A blocked cast keeps the spell. You can practice between waves and cast consecutive copies without a cooldown.
+For **Blink**, draw a straight line from left to right across at least a fifth of the preview and close your fist. Select the blue slot and press E or left-click. You teleport up to 5 meters forward, even through enemies, stopping at the farthest clear spot before a wall. A blocked cast keeps the spell. You can practice between waves and cast consecutive copies without a cooldown.
 
-For **Lightning Bolt**, draw a Z in one stroke in the mirrored preview. Move right, diagonally down-left, then right. Close your fist to store it. Select the yellow Bolt slot, aim and press Space or left-click during combat. The first strike is instant. Every 0.12 seconds the bolt jumps to the nearest unhit enemy within 4 meters of the last target, up to four targets total. Each takes 50 damage. Damaged swordsmen show a red bar above their heads. A miss spends the spell. You can fire another stored copy immediately.
+For **Lightning Bolt**, draw a Z in one stroke in the mirrored preview. Move right, diagonally down-left, then right. Close your fist to store it. Select the yellow Bolt slot, aim and press E or left-click during combat. The first strike is instant. Every 0.12 seconds the bolt jumps to the nearest unhit enemy within 4 meters of the last target, up to four targets total. Each takes 50 damage. Damaged swordsmen show a red bar above their heads. A miss spends the spell. You can fire another stored copy immediately.
 
 During preparation the gold arrow points toward the nearest uncollected coin relative to your view. Turn until the arrow points up and walk forward. Press N to start the next wave at any time. Remaining coins stay on the field.
 
@@ -63,7 +63,7 @@ Each coin you walk over adds one point. Swordsmen drop one coin. From wave 5 one
 
 For **Haste**, draw a right-facing chevron (&gt;) from the upper left toward the right and back down-left. The teal slot boosts movement by 65% for five seconds of active play. The timer includes preparation and freezes on pause. Recasting while active keeps the copy.
 
-For **Leap**, draw a straight line upward across at least a fifth of the preview. Cast from the ground to jump twice as high as E. A well-timed Leap clears a Swordsman's swing. It preserves takeoff momentum and stays stored if you are already in the air.
+For **Leap**, draw upward. Jump with Space, then press E near the peak to gain another 2.2 meters. Casting Leap directly from the ground also works. You can use one Leap per flight. Extra copies stay stored until landing.
 
 ### Run the local Gesture Lab
 

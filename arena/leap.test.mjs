@@ -37,6 +37,29 @@ test('Leap in preparation spends one copy and preserves a second one in flight',
   assert.ok(Math.abs(pos.height - 2.2) < 0.001);
 });
 
+test('Leap adds a second jump during ascent, at the apex or during descent and resets on landing', () => {
+  const forward = { ...idle, forward: 1 };
+  for (const frames of [8, 33, 56]) {
+    let pos = takeOff(origin, forward);
+    for (let i = 0; i < frames; i++) pos = advancePlayer(pos, idle, 0.01);
+    const ready = storeSpell(storeSpell(createRun(), 'Leap'), 'Leap');
+    const leap = castLeap(ready, pos, idle);
+    assert.equal(leap.position.vz, pos.vz);
+    assert.equal(leap.position.height, pos.height);
+    assert.ok(leap.position.vy > 0);
+    assert.equal(leap.run.slots[0], null);
+    const spare = cycleSlot(leap.run, 1);
+    let flight = leap.position;
+    for (let i = 0; i < 47; i++) flight = advancePlayer(flight, idle, 0.01);
+    assert.ok(Math.abs(flight.height - pos.height - 2.2) < 0.001);
+    assert.equal(takeOff(flight, forward), flight);
+    assert.equal(castLeap(spare, flight, idle).run, spare);
+    for (let i = 0; i < 68; i++) flight = advancePlayer(flight, idle, 0.01);
+    assert.equal(flight.vy, undefined);
+    assert.equal(castLeap(spare, flight, idle).run.slots[1], null);
+  }
+});
+
 test('only a high enough leap dodges a committed sword swing', () => {
   const run = createRun();
   Object.assign(run.enemies[0], { z: 2, phase: 'wind-up', elapsed: 0.79 });
