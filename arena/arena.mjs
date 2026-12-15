@@ -1,4 +1,4 @@
-import { arena, createMouseLook, movePlayer } from './movement.mjs';
+import { advancePlayer, arena, createMouseLook, eyeLevel, takeOff } from './movement.mjs';
 import { advanceEncounter, castBarrier, castBurst, duel, moveAroundEnemies } from './swordsman.mjs';
 import { createSwordsmanModel } from './swordsman-model.mjs';
 import { createHandCamera } from '../hand-camera.mjs';
@@ -167,6 +167,16 @@ function updateBarrierHud() {
   if (barrierStatus.textContent !== message) barrierStatus.textContent = message;
   const runeMessage = runePhaseLabels[runePhase] || runeNotice;
   if (runeStatus.textContent !== runeMessage) runeStatus.textContent = runeMessage;
+}
+
+function movementInput() {
+  return {
+    yaw: rotation.yaw,
+    forward: Number(pressed.has('KeyW')) - Number(pressed.has('KeyS')),
+    right: Number(pressed.has('KeyD')) - Number(pressed.has('KeyA')),
+    sprint: pressed.has('ShiftLeft') || pressed.has('ShiftRight'),
+    hasteLeft: run.hasteLeft,
+  };
 }
 
 function fireStoredSpell() {
@@ -396,7 +406,7 @@ function createLightningView(babylon, scene) {
     clear,
     flash(player, { yaw, pitch }, end) {
       const target = new V(end.x, end.y, end.z);
-      const eye = new V(player.x, arena.eyeHeight, player.z);
+      const eye = new V(player.x, eyeLevel(player), player.z);
       const right = new V(Math.cos(yaw), 0, -Math.sin(yaw));
       const up = new V(Math.sin(yaw) * Math.sin(pitch), Math.cos(pitch), Math.cos(yaw) * Math.sin(pitch));
       const source = V.Lerp(eye, target, 0.04).add(right.scale(0.32)).subtract(up.scale(0.24));
@@ -608,6 +618,11 @@ async function start() {
     }, { passive: false });
     window.addEventListener('keydown', event => {
       if (isPlaying() && !event.ctrlKey && !event.altKey && !event.metaKey) {
+        if (event.code === 'KeyE') {
+          event.preventDefault();
+          if (!event.repeat) position = takeOff(position, movementInput());
+          return;
+        }
         const action = spellKey(event);
         if (action !== null) {
           event.preventDefault();
@@ -646,15 +661,13 @@ async function start() {
 
     engine.runRenderLoop(() => {
       if (isPlaying()) {
-        const forward = Number(pressed.has('KeyW')) - Number(pressed.has('KeyS'));
-        const right = Number(pressed.has('KeyD')) - Number(pressed.has('KeyA'));
         const seconds = Math.min(engine.getDeltaTime() / 1000, 0.05);
         lightning.update(seconds);
         rotation = mouseLook.apply(rotation, seconds);
-        const sprint = pressed.has('ShiftLeft') || pressed.has('ShiftRight');
-        const moved = movePlayer(position, rotation.yaw, forward, right, seconds, run.hasteLeft, sprint);
-        position = moveAroundEnemies(position, moved, run.enemies);
-        camera.position.set(position.x, arena.eyeHeight, position.z);
+        const moved = advancePlayer(position, movementInput(), seconds);
+        const clear = moveAroundEnemies(position, moved, run.enemies);
+        position = { ...moved, x: clear.x, z: clear.z };
+        camera.position.set(position.x, eyeLevel(position), position.z);
         camera.rotation.set(rotation.pitch, rotation.yaw, 0);
         const previousHealth = run.health;
         run = recordCombatTime(run, seconds);

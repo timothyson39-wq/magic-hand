@@ -8,6 +8,7 @@ export const duel = Object.freeze({
   approachDistance: 2,
   bodyClearance: 0.9,
   reach: 2.35,
+  swingHeight: 1.4,
   facingThreshold: Math.cos(Math.PI / 4),
   windUpSeconds: 0.8,
   recoverySeconds: 0.8,
@@ -141,7 +142,8 @@ function advanceSwordsman(enemy, player, seconds, hits) {
   if (enemy.phase === 'wind-up') {
     if (elapsed < duel.windUpSeconds) return { ...enemy, elapsed };
     const facing = Math.sin(enemy.yaw) * dx + Math.cos(enemy.yaw) * dz;
-    const hit = distance <= duel.reach && facing >= distance * duel.facingThreshold;
+    const hit = distance <= duel.reach && facing >= distance * duel.facingThreshold
+      && (player.height ?? 0) <= duel.swingHeight;
     const swinging = { ...enemy, phase: 'recovery', elapsed: 0 };
     if (hit) hits.push({ time: duel.windUpSeconds - enemy.elapsed, enemy: swinging });
     return swinging;

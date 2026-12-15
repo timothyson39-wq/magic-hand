@@ -1,4 +1,4 @@
-import { arena } from './movement.mjs';
+import { arena, eyeLevel } from './movement.mjs';
 import { damageSwordsman, spendSelectedSpell } from './survival.mjs';
 
 const radius = 0.16;
@@ -32,7 +32,7 @@ export function advanceFireballs(run, seconds) {
 
 export function releaseFireball(stored, position, aim) {
   if (!stored) return null;
-  return { position: { ...position, y: arena.eyeHeight }, direction: aimDirection(aim), age: 0 };
+  return { position: { x: position.x, z: position.z, y: eyeLevel(position) }, direction: aimDirection(aim), age: 0 };
 }
 
 function aimDirection({ yaw, pitch }) {
@@ -79,7 +79,7 @@ function firstImpact(start, end, enemies, padding) {
 
 export function castLightning(run, position, aim) {
   if (!run.health || run.phase !== 'combat' || run.slots[run.selected] !== 'Lightning Bolt') return { run };
-  const origin = { ...position, y: arena.eyeHeight };
+  const origin = { x: position.x, z: position.z, y: eyeLevel(position) };
   const direction = aimDirection(aim);
   const wall = (axis, limit) => direction[axis] === 0 ? Infinity
     : (Math.sign(direction[axis]) * limit - origin[axis]) / direction[axis];

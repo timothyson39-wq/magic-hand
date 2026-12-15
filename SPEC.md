@@ -10,7 +10,7 @@
 Magic Hand is a low-poly, first-person fantasy arena survival game for desktop browsers. It is for players who enjoy niche, immersive games that reward patience, practice and mastery. The challenge should come from learning spells and making decisions under pressure. Correct gestures that the camera fails to recognize are a usability problem.
 
 - **Arena.** A small open field with a few hills, scattered trees and optional rocks. Use low-poly human enemies in a medieval fantasy setting.
-- **Controls.** Move with WASD, aim with the mouse, sprint with Shift and jump with a key still to be chosen. Space casts the selected spell. While airborne, retain momentum and allow minor directional adjustments. Exact movement tuning is open.
+- **Controls.** Move with WASD, aim with the mouse and sprint with Shift. The prototype binds jump to E and keeps Space for casting. Airborne movement retains momentum with limited steering. Exact movement tuning is open.
 - **Combat.** Fight endlessly escalating waves until death. Enemy attacks have readable wind-up, attack and recovery phases. The between-wave design gives the player unlimited preparation time and lets them manually start the next wave. Health and unused spells carry over. Healing comes from magic only.
 - **Health.** Start at 100 HP. There is no passive regeneration or post-hit invulnerability. Enemy attacks resolve at distinct intervals. Death ends the run.
 - **Score.** Defeated enemies drop collectible coins. Collecting coins increases the score, which starts at zero and is shown on death. Coins serve as score only. Wave count and other run statistics supplement it.

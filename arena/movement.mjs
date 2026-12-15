@@ -7,6 +7,9 @@ export const arena = Object.freeze({
   sprintMultiplier: 1.4,
   hasteMultiplier: 1.65,
   hasteDuration: 5,
+  gravity: 20,
+  jumpHeight: 1.1,
+  airAcceleration: 4,
   blinkDistance: 5,
   mouseSensitivity: 0.0016,
 });
@@ -48,21 +51,70 @@ export function blinkDestination(position, yaw, enemies, clearance) {
   };
 }
 
-export function movePlayer(position, yaw, forward, right, seconds, hasteLeft = 0, sprint = false) {
+function groundVelocity({ yaw, forward, right, sprint, hasteLeft = 0 }, dt) {
   const inputLength = Math.hypot(forward, right);
-  if (!inputLength) return position;
-
-  const dt = Math.min(seconds, maxFrameSeconds);
-  const boosted = Math.min(dt, hasteLeft);
+  if (!inputLength) return { vx: 0, vz: 0 };
+  const boosted = dt ? Math.min(dt, hasteLeft) / dt : Number(hasteLeft > 0);
   // Add the two bonuses so sprinting under Haste stays controllable.
   const pace = sprint ? arena.sprintMultiplier : 1;
-  const stride = arena.speed * (dt * pace + boosted * (arena.hasteMultiplier - 1)) / inputLength;
+  const speed = arena.speed * (pace + boosted * (arena.hasteMultiplier - 1)) / inputLength;
   const sine = Math.sin(yaw);
   const cosine = Math.cos(yaw);
   return {
-    x: clamp(position.x + (right * cosine + forward * sine) * stride, arena.halfWidth - arena.playerRadius),
-    z: clamp(position.z + (forward * cosine - right * sine) * stride, arena.halfDepth - arena.playerRadius),
+    vx: (right * cosine + forward * sine) * speed,
+    vz: (forward * cosine - right * sine) * speed,
   };
+}
+
+function travel(position, { vx, vz }, dt) {
+  return {
+    x: clamp(position.x + vx * dt, arena.halfWidth - arena.playerRadius),
+    z: clamp(position.z + vz * dt, arena.halfDepth - arena.playerRadius),
+  };
+}
+
+export function movePlayer(position, yaw, forward, right, seconds, hasteLeft = 0, sprint = false) {
+  if (!forward && !right) return position;
+  const dt = Math.min(seconds, maxFrameSeconds);
+  return travel(position, groundVelocity({ yaw, forward, right, hasteLeft, sprint }, dt), dt);
+}
+
+export function takeOff(position, input, height = arena.jumpHeight) {
+  if (position.vy !== undefined) return position;
+  return {
+    ...position, ...groundVelocity(input, 0), height: 0,
+    vy: Math.sqrt(2 * arena.gravity * height),
+  };
+}
+
+export function advancePlayer(position, input, seconds) {
+  const dt = Math.min(seconds, maxFrameSeconds);
+  if (position.vy === undefined) {
+    return movePlayer(position, input.yaw, input.forward, input.right, dt, input.hasteLeft, input.sprint);
+  }
+  // Air steering approaches the requested velocity gradually. Releasing keys preserves momentum.
+  let { vx, vz, vy } = position;
+  if (input.forward || input.right) {
+    const desired = groundVelocity(input, dt);
+    const dx = desired.vx - vx;
+    const dz = desired.vz - vz;
+    const delta = Math.hypot(dx, dz);
+    if (delta > 0) {
+      const fraction = Math.min(1, arena.airAcceleration * dt / delta);
+      vx += dx * fraction;
+      vz += dz * fraction;
+    }
+  }
+  const next = travel(position, { vx, vz }, dt);
+  const height = position.height + vy * dt - arena.gravity * dt * dt / 2;
+  if (height <= 0 && vy <= 0) return next;
+  if (Math.abs(next.x) >= arena.halfWidth - arena.playerRadius) vx = 0;
+  if (Math.abs(next.z) >= arena.halfDepth - arena.playerRadius) vz = 0;
+  return { ...next, height, vx, vz, vy: vy - arena.gravity * dt };
+}
+
+export function eyeLevel(position) {
+  return arena.eyeHeight + (position.height ?? 0);
 }
 
 export function lookWithMouse(rotation, movementX, movementY) {

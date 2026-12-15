@@ -53,7 +53,7 @@ export function castBlink(run, position, yaw) {
   if (!run.health || run.slots[run.selected] !== 'Blink') return { run, position };
   const landing = blinkDestination(position, yaw, run.enemies, duel.bodyClearance);
   if (landing === position) return { run, position };
-  return { run: spendSelectedSpell(run), position: landing };
+  return { run: spendSelectedSpell(run), position: { ...position, ...landing } };
 }
 
 export function recordCombatTime(run, seconds) {
@@ -81,7 +81,7 @@ export function defeatSwordsman(run, enemy) {
 }
 
 export function collectCoins(run, player) {
-  if (!run.coins.length) return run;
+  if (!run.coins.length || (player.height ?? 0) > pickupRadius) return run;
   const coins = run.coins.filter(coin => Math.hypot(coin.x - player.x, coin.z - player.z) > pickupRadius);
   if (coins.length === run.coins.length) return run;
   return { ...run, coins, score: run.score + run.coins.length - coins.length };
