@@ -1,11 +1,26 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { arena } from './movement.mjs';
-import { castBlink, createRun, cycleSlot, storeSpell } from './survival.mjs';
+import { blinkPreview, castBlink, createRun, cycleSlot, storeSpell } from './survival.mjs';
 import { duel } from './swordsman.mjs';
 
 const origin = { x: 0, z: 0 };
 const ready = () => storeSpell(createRun(), 'Blink');
+
+test('Blink preview tracks live landing constraints without spending the slot', () => {
+  const run = ready();
+  assert.equal(blinkPreview(cycleSlot(run, 1), origin, 0), null);
+  assert.equal(blinkPreview({ ...run, health: 0 }, origin, 0), null);
+  const edge = { x: 0, z: arena.halfDepth - arena.playerRadius };
+  assert.equal(blinkPreview(run, edge, 0), edge);
+  for (const position of [origin, edge, { x: 0, z: -1.5, height: 1.2, vy: 1 }]) {
+    for (const yaw of [0, 0.5, -1, Math.PI]) {
+      const preview = blinkPreview(run, position, yaw);
+      assert.deepEqual(castBlink(run, position, yaw).position, { ...position, ...preview });
+      assert.equal(run.slots[0], 'Blink');
+    }
+  }
+});
 
 test('Blink passes through enemies and spends one copy with no cooldown', () => {
   const run = storeSpell(ready(), 'Blink');

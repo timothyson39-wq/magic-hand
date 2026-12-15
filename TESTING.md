@@ -2,6 +2,10 @@
 
 **December 15, 2026.** The [account-enabled Review 2 build](REVIEW-2.md) passed 56 gameplay and gesture checks, 2 wave design comparisons, 9 backend checks and 1 simulated round through sign-out. The earlier guest prototype passed 26 separate checks. Formal recognition and performance trials are planned. The thresholds below are proposed targets.
 
+## Blink landing preview
+
+Selecting Blink shows the destination on the floor and horizontal distance in the HUD. If no clear landing exists the ring disappears and the HUD says “Blink blocked”. Automated checks compare preview and cast across headings, walls, enemy clearance and airborne positions. Pending playtest — turn near a corner and check that the ring follows the heading, then switch slots to hide it.
+
 ## Arcane Burst preview
 
 Holding an armed fist shows a 3-meter ground ring and live target count. Automated checks compare the count with casts from five positions and verify cooldown, preparation and inactive states. Pending playtest — approach two enemies in a line, wait until both count, then open your palm. Check that the preview disappears and the existing ripples start at the cast position.

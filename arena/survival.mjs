@@ -58,10 +58,14 @@ export function castLeap(run, position, input) {
   return { run: spendSelectedSpell(run), position: launched };
 }
 
+export function blinkPreview(run, position, yaw) {
+  if (!run.health || run.slots[run.selected] !== 'Blink') return null;
+  return blinkDestination(position, yaw, run.enemies, duel.bodyClearance);
+}
+
 export function castBlink(run, position, yaw) {
-  if (!run.health || run.slots[run.selected] !== 'Blink') return { run, position };
-  const landing = blinkDestination(position, yaw, run.enemies, duel.bodyClearance);
-  if (landing === position) return { run, position };
+  const landing = blinkPreview(run, position, yaw);
+  if (!landing || landing === position) return { run, position };
   return { run: spendSelectedSpell(run), position: { ...position, ...landing } };
 }
 

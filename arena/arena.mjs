@@ -9,7 +9,7 @@ import { createRuneTrail } from '../rune-trail.mjs';
 import { advanceFireballs, advanceLightning, castFireball, castLightning, spellImpacts } from './fireball.mjs';
 import {
   collectCoins, createRun, pickupHint, preparationPrompt, recordCombatTime, startNextWave,
-  castBlink, castLeap, cycleSlot, spellKey, spendSelectedSpell, storeSpell,
+  blinkPreview, castBlink, castLeap, cycleSlot, spellKey, spendSelectedSpell, storeSpell,
 } from './survival.mjs';
 import { arenaAccount, completedRun, restartAction, runSummary, saveCompletedRun } from './run-history.mjs';
 
@@ -377,6 +377,28 @@ function updateAccountLink() {
 }
 
 
+function createBlinkGuide(B, scene) {
+  const text = document.querySelector('#blink-guide');
+  const ring = B.MeshBuilder.CreateTorus('blink destination', {
+    diameter: 2 * arena.playerRadius, thickness: 0.045, tessellation: 32,
+  }, scene);
+  const blue = new B.StandardMaterial('blink marker', scene);
+  blue.emissiveColor = B.Color3.FromHexString('#87dcff');
+  blue.disableLighting = true;
+  ring.material = blue;
+  ring.isPickable = false;
+  return () => {
+    const destination = isPlaying() && !runePhase ? blinkPreview(run, position, rotation.yaw) : null;
+    text.hidden = !destination;
+    ring.setEnabled(Boolean(destination && destination !== position));
+    if (!destination) return;
+    const distance = Math.hypot(destination.x - position.x, destination.z - position.z);
+    const label = destination === position ? 'Blink blocked' : 'Blink · ' + distance.toFixed(1) + ' m';
+    if (text.textContent !== label) text.textContent = label;
+    ring.position.set(destination.x, 0.055, destination.z);
+  };
+}
+
 function createBurstView(babylon, scene) {
   const preview = babylon.MeshBuilder.CreateTorus('burst range', {
     diameter: duel.burstRadius * 2, thickness: 0.036, tessellation: 64,
@@ -712,6 +734,7 @@ async function start() {
     lightning = createLightningView(babylon, scene);
     impacts = createImpactView(babylon, scene);
     const renderBurst = createBurstView(babylon, scene);
+    const renderBlinkGuide = createBlinkGuide(babylon, scene);
 
     enter.addEventListener('click', requestPointerLock);
     retrySave.addEventListener('click', saveResult);
@@ -866,6 +889,7 @@ async function start() {
       renderFireballs(run.fireballs);
       renderOrbs(run.orbs);
       renderBurst(run);
+      renderBlinkGuide();
       scene.render();
     });
     await scene.whenReadyAsync();
