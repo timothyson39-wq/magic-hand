@@ -4,6 +4,7 @@ import { arena, blinkDestination, takeOff } from './movement.mjs';
 const pickupRadius = 0.75;
 export const maxEnemiesPerWave = 4;
 const firstKnightWave = 5;
+const firstMageWave = 3;
 const slotCount = 5;
 const healAmount = 25;
 
@@ -12,7 +13,7 @@ export function createRun() {
     wave: 1, phase: 'combat', score: 0, defeated: 0, health: duel.health,
     barrierLeft: 0, burstLeft: 0, enemies: [createSwordsman(0, 3.5, Math.PI)], combatMs: 0, coins: [],
     slots: Array(slotCount).fill(null), selected: 0,
-    fireballs: [], chains: [], burst: null, hasteLeft: 0,
+    fireballs: [], chains: [], orbs: [], orbBlockLeft: 0, burst: null, hasteLeft: 0,
   };
 }
 
@@ -92,7 +93,7 @@ export function defeatEnemy(run, enemy) {
   });
   return {
     ...run, enemies, phase: enemies.length ? 'combat' : 'prepare',
-    ...(enemies.length ? {} : { fireballs: [], chains: [] }),
+    ...(enemies.length ? {} : { fireballs: [], chains: [], orbs: [] }),
     defeated, coins: [...run.coins, ...drops],
   };
 }
@@ -112,7 +113,8 @@ export function startNextWave(run, player) {
   const spawnSpacing = 3.5;
   const enemies = Array.from({ length: count }, (_, index) => {
     const x = (index - (count - 1) / 2) * spawnSpacing;
-    const kind = wave >= firstKnightWave && index === 0 ? 'knight' : 'swordsman';
+    const kind = wave >= firstKnightWave && index === 0 ? 'knight'
+      : wave >= firstMageWave && index === count - 1 ? 'mage' : 'swordsman';
     return createEnemy(kind, x, z, Math.atan2(player.x - x, player.z - z));
   });
   return { ...run, wave, phase: 'combat', enemies };

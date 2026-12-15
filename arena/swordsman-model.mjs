@@ -19,6 +19,7 @@ export function createEnemyView(babylon, scene) {
 function createEnemyModel(babylon, scene, kind) {
   const stats = enemyStats(kind);
   const knight = kind === 'knight';
+  const mage = kind === 'mage';
   const root = new babylon.TransformNode(kind, scene);
   const material = (name, color) => {
     const result = new babylon.StandardMaterial(name, scene);
@@ -26,7 +27,7 @@ function createEnemyModel(babylon, scene, kind) {
     return result;
   };
   const armor = material('iron armor', knight ? '#322f43' : '#384c56');
-  const tunic = material('rust tunic', '#884733');
+  const tunic = material('tunic', mage ? '#67428a' : '#884733');
   const steel = material('blade steel', '#c4d3da');
   const leather = material('leather', '#302a2a');
   const brass = material('sword guard', '#c79954');
@@ -47,10 +48,10 @@ function createEnemyModel(babylon, scene, kind) {
     return node;
   }
 
-  box('chest', 0.62, 0.56, 0.37, 0, 1.42, 0, armor);
+  box('chest', 0.62, 0.56, 0.37, 0, 1.42, 0, mage ? tunic : armor);
   box('tunic', 0.54, 0.29, 0.39, 0, 1.14, 0, tunic);
   box('belt', 0.55, 0.09, 0.42, 0, 1.2, 0, leather);
-  box('helmet', 0.37, 0.38, 0.35, 0, 1.92, 0, armor);
+  box('helmet', 0.37, 0.38, 0.35, 0, 1.92, 0, mage ? tunic : armor);
   box('face', 0.25, 0.13, 0.08, 0, 1.84, 0.17, skin);
   const swordArm = pivot('sword arm pivot', 0.4, 1.64);
   const offArm = pivot('off arm pivot', -0.4, 1.64);
@@ -58,7 +59,23 @@ function createEnemyModel(babylon, scene, kind) {
   box('off arm', 0.2, 0.55, 0.22, 0, -0.25, 0, armor, offArm);
   box('grip', 0.065, 0.24, 0.065, 0, -0.51, 0.17, leather, swordArm);
   let warning;
-  if (knight) {
+  let charge;
+  if (mage) {
+    const robe = babylon.MeshBuilder.CreateCylinder('robe', {
+      diameterTop: 0.56, diameterBottom: 0.93, height: 0.85, tessellation: 8,
+    }, scene);
+    robe.parent = root;
+    robe.position.y = 0.66;
+    robe.material = tunic;
+    box('hood', 0.52, 0.18, 0.48, 0, 2.03, 0, tunic);
+    box('mantle', 0.81, 0.09, 0.47, 0, 1.64, 0, brass);
+    charge = babylon.MeshBuilder.CreateSphere('charging magic', { diameter: 0.55, segments: 10 }, scene);
+    charge.parent = root;
+    charge.position.set(0, stats.orbHeight, 0.5);
+    charge.material = material('charging orb', '#ff5eb7');
+    charge.material.disableLighting = true;
+    charge.material.emissiveColor = charge.material.diffuseColor;
+  } else if (knight) {
     for (const side of [-1, 1]) {
       box('pauldron', 0.36, 0.32, 0.48, side * 0.38, 1.58, 0, armor);
       box('gilt edge', 0.37, 0.055, 0.49, side * 0.38, 1.46, 0, brass);
@@ -132,6 +149,13 @@ function createEnemyModel(babylon, scene, kind) {
       const swing = Math.min(1, enemy.elapsed / 0.16);
       const settle = Math.max(0, (enemy.elapsed - 0.16) / (stats.recoverySeconds - 0.16));
       swordArm.rotation.x = -2.7 + 2.65 * swing - 0.3 * settle;
+    }
+    if (mage) {
+      const channeling = enemy.phase === 'wind-up';
+      charge.setEnabled(channeling);
+      const size = channeling ? 0.25 + 0.75 * enemy.elapsed / stats.windUpSeconds : 0;
+      charge.scaling.set(size, size, size);
+      swordArm.rotation.x = offArm.rotation.x = channeling ? -1.15 : -0.24;
     }
   };
 }

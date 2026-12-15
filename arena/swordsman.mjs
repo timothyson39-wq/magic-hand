@@ -32,7 +32,22 @@ export const heavyKnight = Object.freeze({
   recoverySeconds: 1.3,
 });
 
+export const battleMage = Object.freeze({
+  enemyHealth: 100,
+  coins: 2,
+  damage: 20,
+  speed: 1.8,
+  approachDistance: 7,
+  retreatDistance: 4.5,
+  windUpSeconds: 1.15,
+  recoverySeconds: 1.5,
+  orbSpeed: 6,
+  orbHeight: 1.25,
+  orbRadius: 0.19,
+});
+
 export function enemyStats(kind) {
+  if (kind === 'mage') return battleMage;
   return kind === 'knight' ? heavyKnight : duel;
 }
 
@@ -122,27 +137,57 @@ function spreadEnemies(enemies, player) {
   }
 }
 
+// Sweep each horizontal orb along its locked aim to avoid tunneling at low FPS.
+function advanceOrbs(orbs, player, seconds, hits) {
+  const flying = [];
+  const radius = arena.playerRadius + battleMage.orbRadius;
+  for (const orb of orbs) {
+    const dx = player.x - orb.position.x;
+    const dz = player.z - orb.position.z;
+    const along = dx * orb.x + dz * orb.z;
+    const across = dx * orb.z - dz * orb.x;
+    const travel = battleMage.orbSpeed * seconds;
+    const lowEnough = (player.height ?? 0) <= battleMage.orbHeight + battleMage.orbRadius;
+    if (lowEnough && Math.abs(across) <= radius) {
+      const half = Math.sqrt(radius * radius - across * across);
+      if (along + half >= 0 && along - half <= travel) {
+        hits.push({ time: Math.max(0, along - half) / battleMage.orbSpeed, damage: battleMage.damage });
+        continue;
+      }
+    }
+    const x = orb.position.x + travel * orb.x;
+    const z = orb.position.z + travel * orb.z;
+    if (Math.abs(x) < arena.halfWidth && Math.abs(z) < arena.halfDepth) {
+      flying.push({ ...orb, position: { x, y: battleMage.orbHeight, z } });
+    }
+  }
+  return flying;
+}
+
 export function advanceEncounter(run, player, seconds) {
   if (!run.health) return run;
   const hits = [];
-  const enemies = run.enemies.map(enemy => advanceEnemy(enemy, player, seconds, hits));
+  const orbs = advanceOrbs(run.orbs, player, seconds, hits);
+  const enemies = run.enemies.map(enemy => advanceEnemy(enemy, player, seconds, hits, orbs));
   spreadEnemies(enemies, player);
   let { health, barrierLeft } = run;
+  let orbBlockLeft = Math.max(0, run.orbBlockLeft - seconds);
   for (const hit of hits.sort((a, b) => a.time - b.time)) {
     if (barrierLeft > hit.time) {
-      hit.enemy.blocked = true;
+      if (hit.enemy) hit.enemy.blocked = true;
+      else orbBlockLeft = 0.65;
       barrierLeft = 0;
     } else {
       health = Math.max(0, health - hit.damage);
     }
   }
   const burstLeft = Math.max(0, run.burstLeft - seconds);
-  return { ...run, enemies, health, hasteLeft: Math.max(0, run.hasteLeft - seconds),
+  return { ...run, enemies, health, orbs, orbBlockLeft, hasteLeft: Math.max(0, run.hasteLeft - seconds),
     barrierLeft: Math.max(0, barrierLeft - seconds),
     burstLeft: burstLeft < 1e-9 ? 0 : burstLeft };
 }
 
-function advanceEnemy(enemy, player, seconds, hits) {
+function advanceEnemy(enemy, player, seconds, hits, orbs) {
   const stats = enemyStats(enemy.kind);
   const dx = player.x - enemy.x;
   const dz = player.z - enemy.z;
@@ -163,6 +208,13 @@ function advanceEnemy(enemy, player, seconds, hits) {
 
   if (enemy.phase === 'wind-up') {
     if (elapsed < stats.windUpSeconds) return { ...enemy, elapsed };
+    if (enemy.kind === 'mage') {
+      orbs.push({
+        position: { x: enemy.x, y: stats.orbHeight, z: enemy.z },
+        x: Math.sin(enemy.yaw), z: Math.cos(enemy.yaw),
+      });
+      return { ...enemy, phase: 'recovery', elapsed: 0 };
+    }
     const facing = Math.sin(enemy.yaw) * dx + Math.cos(enemy.yaw) * dz;
     const hit = distance <= stats.reach && (enemy.kind === 'knight' || facing >= distance * duel.facingThreshold)
       && (player.height ?? 0) <= stats.swingHeight;
@@ -177,6 +229,16 @@ function advanceEnemy(enemy, player, seconds, hits) {
   }
 
   const yaw = distance ? Math.atan2(dx, dz) : enemy.yaw;
+  if (enemy.kind === 'mage' && distance > 0 && distance < stats.retreatDistance - 0.01) {
+    const step = Math.min(stats.speed * seconds, stats.retreatDistance - distance);
+    const constrain = (value, edge) => Math.max(-edge + duel.bodyClearance / 2,
+      Math.min(edge - duel.bodyClearance / 2, value));
+    const x = constrain(enemy.x - dx / distance * step, arena.halfWidth);
+    const z = constrain(enemy.z - dz / distance * step, arena.halfDepth);
+    const moved = Math.hypot(x - enemy.x, z - enemy.z);
+    // A cornered mage must still be able to attack.
+    if (moved > 0.001) return { ...enemy, x, z, yaw, distanceWalked: enemy.distanceWalked + moved };
+  }
   if (distance <= stats.approachDistance) return { ...enemy, yaw, phase: 'wind-up', elapsed: 0 };
 
   const remaining = distance - stats.approachDistance;

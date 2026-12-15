@@ -1,5 +1,5 @@
 import { advancePlayer, arena, createMouseLook, eyeLevel, takeOff } from './movement.mjs';
-import { advanceEncounter, castBarrier, castBurst, duel, moveAroundEnemies } from './swordsman.mjs';
+import { advanceEncounter, battleMage, castBarrier, castBurst, duel, moveAroundEnemies } from './swordsman.mjs';
 import { createEnemyView } from './swordsman-model.mjs';
 import { createHandCamera } from '../hand-camera.mjs';
 import { classifyPose, createLabDetector } from '../gesture.mjs';
@@ -154,12 +154,13 @@ function updateBurstHud() {
 function updateBarrierHud() {
   const playing = isPlaying();
   if (playing) updateBurstHud();
-  const blocked = run.enemies.some(enemy => enemy.blocked);
+  const blocked = run.orbBlockLeft > 0 || run.enemies.some(enemy => enemy.blocked);
   shield.hidden = !playing || run.barrierLeft <= 0;
   handView.hidden = !playing || webcamState !== 'ready';
   barrierStatus.hidden = !playing || (webcamState !== 'ready' && shield.hidden && !blocked);
   runeStatus.hidden = !playing || (!runePhase && !runeNotice);
   const message = run.barrierLeft > 0 ? 'Barrier active'
+    : run.orbBlockLeft > 0 ? 'Barrier blocked a magic orb'
     : blocked ? 'Barrier blocked the swing'
     : burstArmed && run.burstLeft === 0 && run.phase === 'combat' ? 'Open your palm for Arcane Burst'
     : barrierReady ? 'Barrier ready · close your fist'
@@ -448,14 +449,14 @@ function createLightningView(babylon, scene) {
   };
 }
 
-function createFireballView(babylon, scene) {
+function createProjectileView(babylon, scene, name, diameter, color) {
   const meshes = [];
-  const ember = new babylon.StandardMaterial('fireball glow', scene);
-  ember.emissiveColor = babylon.Color3.FromHexString('#ff7724');
-  ember.diffuseColor = babylon.Color3.FromHexString('#ffbd56');
+  const ember = new babylon.StandardMaterial(name + ' glow', scene);
+  ember.emissiveColor = babylon.Color3.FromHexString(color);
+  ember.disableLighting = true;
   return (shots) => {
     while (meshes.length < shots.length) {
-      const mesh = babylon.MeshBuilder.CreateSphere('fireball', { diameter: 0.32, segments: 8 }, scene);
+      const mesh = babylon.MeshBuilder.CreateSphere(name, { diameter, segments: 8 }, scene);
       mesh.material = ember;
       meshes.push(mesh);
     }
@@ -576,7 +577,8 @@ async function start() {
     buildRoom(babylon, scene);
     const renderEnemies = createEnemyView(babylon, scene);
     const renderCoins = createCoinView(babylon, scene);
-    const renderFireballs = createFireballView(babylon, scene);
+    const renderFireballs = createProjectileView(babylon, scene, 'fireball', 0.32, '#ff8828');
+    const renderOrbs = createProjectileView(babylon, scene, 'mage orb', battleMage.orbRadius * 2, '#ff5eb7');
     lightning = createLightningView(babylon, scene);
     const renderBurst = createBurstView(babylon, scene);
 
@@ -685,7 +687,7 @@ async function start() {
         if (run.health !== previousHealth) health.textContent = 'Health ' + run.health + ' / ' + duel.health;
         if (!run.health) {
           lightning.clear();
-          run = { ...run, fireballs: [], chains: [] };
+          run = { ...run, fireballs: [], chains: [], orbs: [] };
           finishEncounter('Run ended at wave ' + run.wave + '. Final score: ' + run.score + '.');
         } else if (run.fireballs.length) {
           const before = run.defeated;
@@ -705,6 +707,7 @@ async function start() {
       }
       renderEnemies(run.enemies);
       renderFireballs(run.fireballs);
+      renderOrbs(run.orbs);
       renderBurst(run);
       scene.render();
     });

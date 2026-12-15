@@ -2,6 +2,10 @@
 
 **December 15, 2026.** The [account-enabled Review 2 build](REVIEW-2.md) passed 56 gameplay and gesture checks, 2 wave design comparisons, 9 backend checks and 1 simulated round through sign-out. The earlier guest prototype passed 26 separate checks. Formal recognition and performance trials are planned. The thresholds below are proposed targets.
 
+## Battle Mage
+
+Automated checks cover spacing, cornered casting, charge interruption, locked aim, orb damage and cleanup, Leap, Barrier and two pickups. Pending playtest — sidestep during the pink charge in wave 3, check that the shot stays on the original line and try blocking while a second attacker approaches.
+
 ## Heavy Knight
 
 Prototype wave 5 introduces the armored knight. Automated checks cover the full-circle slam, warning interval, interrupts, evasion, two Fireballs and three pickups. Pending playtest — verify the red area aligns with the strike, the health bar halves after one Fireball, and no warning persists after defeat.

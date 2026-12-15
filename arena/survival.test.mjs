@@ -46,7 +46,7 @@ test('all enemies spawn and approach together with space between them, capped at
     assert.equal(run.enemies.length, count);
     for (let i = 0; i < 80; i++) run = advanceEncounter(run, player, 0.05);
     for (const enemy of run.enemies) {
-      assert.ok(enemy.distanceWalked > 5);
+      assert.ok(enemy.distanceWalked > (enemy.kind === 'mage' ? 2 : 5));
       for (const other of run.enemies) {
         if (enemy !== other) assert.ok(Math.hypot(enemy.x - other.x, enemy.z - other.z) >= duel.bodyClearance - 0.01);
       }
