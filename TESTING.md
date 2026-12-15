@@ -2,6 +2,10 @@
 
 **December 15, 2026.** The [account-enabled Review 2 build](REVIEW-2.md) passed 56 gameplay and gesture checks, 2 wave design comparisons, 9 backend checks and 1 simulated round through sign-out. The earlier guest prototype passed 26 separate checks. Formal recognition and performance trials are planned. The thresholds below are proposed targets.
 
+## Barrier feedback
+
+A blue line under “Barrier active” shows the remaining protection time. The block notice distinguishes swings, slams and magic orbs for 0.65 seconds independently of the enemy animation. Automated checks cover interruption after a block, recasting and expiry. Pending playtest — confirm the line disappears on the first hit and the notice matches the attack.
+
 ## Blink landing preview
 
 Selecting Blink shows the destination on the floor and horizontal distance in the HUD. If no clear landing exists the ring disappears and the HUD says “Blink blocked”. Automated checks compare preview and cast across headings, walls, enemy clearance and airborne positions. Pending playtest — turn near a corner and check that the ring follows the heading, then switch slots to hide it.

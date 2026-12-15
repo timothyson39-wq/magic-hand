@@ -42,7 +42,8 @@ test('orb sweep hits once, respects Leap and shares the single Barrier charge', 
   assert.equal(advanceEncounter(fired, { ...origin, height: 2 }, 1.2).health, 100);
   const blocked = advanceEncounter(castBarrier(fired), origin, 0.99);
   assert.equal(blocked.health, 100);
-  assert.ok(blocked.orbBlockLeft > 0);
+  assert.ok(blocked.blockLeft > 0);
+  assert.equal(blocked.blockKind, 'mage');
   assert.equal(blocked.barrierLeft, 0);
   const pair = { ...fired, orbs: [...fired.orbs, ...fired.orbs] };
   assert.equal(advanceEncounter(castBarrier(pair), origin, 0.99).health, 80);

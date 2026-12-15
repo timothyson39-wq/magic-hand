@@ -12,12 +12,11 @@ export function combatSounds(before, after) {
   if (!after.health) return [...events];
   if (after.score > before.score) events.add('pickup');
   if (before.phase === 'combat' && after.phase === 'prepare') events.add('clear');
-  if (after.orbBlockLeft > before.orbBlockLeft) events.add('block');
+  if (after.blockLeft > before.blockLeft) events.add('block');
   for (const enemy of after.enemies) {
-    if (enemy.phase !== 'wind-up' && !enemy.blocked) continue;
+    if (enemy.phase !== 'wind-up') continue;
     const prev = before.enemies.find(other => other.id === enemy.id);
-    if (enemy.blocked && !prev?.blocked) events.add('block');
-    if (enemy.phase === 'wind-up' && prev?.phase !== 'wind-up') {
+    if (prev?.phase !== 'wind-up') {
       events.add(enemy.kind === 'mage' ? 'charge' : enemy.kind === 'knight' ? 'slam' : 'swing');
     }
   }

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { advanceEncounter, castBarrier, castBurst, createEnemy, heavyKnight } from './swordsman.mjs';
+import { advanceEncounter, barrierFeedback, castBarrier, castBurst, createEnemy, heavyKnight } from './swordsman.mjs';
 import { collectCoins, createRun, startNextWave, storeSpell } from './survival.mjs';
 import { advanceFireballs, castFireball } from './fireball.mjs';
 
@@ -14,6 +14,17 @@ test('wave five adds one Heavy Knight within the existing three-enemy cap', () =
   assert.equal(knight.health, 200);
   const moved = advanceEncounter(run, player, 0.1);
   assert.ok(moved.enemies[0].distanceWalked < moved.enemies[1].distanceWalked);
+});
+
+test('Barrier identifies a slam even after interruption and clears the notice on expiry or recast', () => {
+  const charging = advanceEncounter(knightRun(), player, 0.05);
+  const shield = castBarrier(advanceEncounter(charging, player, 1));
+  assert.equal(barrierFeedback(shield), 'Barrier active');
+  const blocked = advanceEncounter(shield, player, 0.4);
+  assert.equal(barrierFeedback(castBurst(blocked, player)), 'Barrier blocked the slam');
+  assert.equal(barrierFeedback(advanceEncounter(blocked, player, 0.7)), '');
+  assert.equal(castBarrier(blocked).blockKind, null);
+  assert.equal(barrierFeedback(castBarrier(blocked)), 'Barrier active');
 });
 
 test('slam telegraphs, hits all directions and respects height, range, Barrier and Burst', () => {

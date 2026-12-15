@@ -1,7 +1,7 @@
 import { combatSounds, createSound } from './sound.mjs';
 import { buildField } from './field.mjs';
 import { advancePlayer, arena, createMouseLook, eyeLevel, simulationFrame, takeOff } from './movement.mjs';
-import { advanceEncounter, attackWarnings, battleMage, burstPreview, castBarrier, castBurst, duel, moveAroundEnemies } from './swordsman.mjs';
+import { advanceEncounter, attackWarnings, barrierFeedback, battleMage, burstPreview, castBarrier, castBurst, duel, moveAroundEnemies } from './swordsman.mjs';
 import { createEnemyView } from './swordsman-model.mjs';
 import { createHandCamera } from '../hand-camera.mjs';
 import { classifyPose, createLabDetector } from '../gesture.mjs';
@@ -208,14 +208,14 @@ function updateBurstHud(preview) {
 function updateBarrierHud() {
   const playing = isPlaying();
   if (playing) updateBurstHud(burstPreview(run, position, burstArmed));
-  const blocked = run.orbBlockLeft > 0 || run.enemies.some(enemy => enemy.blocked);
+  const feedback = barrierFeedback(run);
   shield.hidden = !playing || run.barrierLeft <= 0;
+  if (!shield.hidden) barrierStatus.style.setProperty('--remaining', 100 * run.barrierLeft / duel.barrierSeconds + '%');
+  barrierStatus.classList.toggle('active', !shield.hidden);
   handView.hidden = !playing || webcamState !== 'ready';
-  barrierStatus.hidden = !playing || (webcamState !== 'ready' && shield.hidden && !blocked);
+  barrierStatus.hidden = !playing || (webcamState !== 'ready' && !feedback);
   runeStatus.hidden = !playing || (!runePhase && !runeNotice);
-  const message = run.barrierLeft > 0 ? 'Barrier active'
-    : run.orbBlockLeft > 0 ? 'Barrier blocked a magic orb'
-    : blocked ? 'Barrier blocked the swing'
+  const message = feedback ? feedback
     : burstArmed && run.burstLeft === 0 && run.phase === 'combat' ? 'Open your palm for Arcane Burst'
     : barrierReady ? 'Barrier ready · close your fist'
     : handVisible ? 'Open your palm to ready Barrier'

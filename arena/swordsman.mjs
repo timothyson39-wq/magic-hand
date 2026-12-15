@@ -14,6 +14,7 @@ export const duel = Object.freeze({
   windUpSeconds: 0.8,
   recoverySeconds: 0.8,
   barrierSeconds: 1,
+  blockNoticeSeconds: 0.65,
   burstCooldown: 3,
   burstRadius: 3,
   burstDistance: 6,
@@ -76,7 +77,15 @@ export function createSwordsman(x, z, yaw) {
 }
 
 export function castBarrier(run) {
-  return { ...run, barrierLeft: duel.barrierSeconds };
+  return { ...run, barrierLeft: duel.barrierSeconds, blockLeft: 0, blockKind: null };
+}
+
+export function barrierFeedback(run) {
+  if (run.barrierLeft > 0) return 'Barrier active';
+  if (run.blockLeft <= 0) return '';
+  if (run.blockKind === 'mage') return 'Barrier blocked a magic orb';
+  if (run.blockKind === 'knight') return 'Barrier blocked the slam';
+  return 'Barrier blocked the swing';
 }
 
 function overlapsBurst(distance) {
@@ -226,18 +235,20 @@ export function advanceEncounter(run, player, seconds, start = player) {
   const enemies = run.enemies.map(enemy => advanceEnemy(enemy, player, seconds, hits, orbs, pace, start));
   spreadEnemies(enemies, player);
   let { health, barrierLeft } = run;
-  let orbBlockLeft = Math.max(0, run.orbBlockLeft - seconds);
+  let blockLeft = Math.max(0, run.blockLeft - seconds);
+  let blockKind = blockLeft ? run.blockKind : null;
   for (const hit of hits.sort((a, b) => a.time - b.time)) {
     if (barrierLeft > hit.time) {
       if (hit.enemy) hit.enemy.blocked = true;
-      else orbBlockLeft = 0.65;
+      blockKind = hit.enemy?.kind ?? 'mage';
+      blockLeft = duel.blockNoticeSeconds;
       barrierLeft = 0;
     } else {
       health = Math.max(0, health - hit.damage);
     }
   }
   const burstLeft = Math.max(0, run.burstLeft - seconds);
-  return { ...run, enemies, health, orbs, orbBlockLeft, hasteLeft: Math.max(0, run.hasteLeft - seconds),
+  return { ...run, enemies, health, orbs, blockLeft, blockKind, hasteLeft: Math.max(0, run.hasteLeft - seconds),
     barrierLeft: Math.max(0, barrierLeft - seconds),
     burstLeft: burstLeft < 1e-9 ? 0 : burstLeft };
 }

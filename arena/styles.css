@@ -64,6 +64,8 @@ button:focus-visible { outline: 2px solid #f1ead8; outline-offset: 4px; }
 #damage { position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 4rem .6rem #d52727b0; }
 #shield { position: absolute; inset: 0; box-shadow: inset 0 0 3rem .4rem #73cdeab0; pointer-events: none; }
 #barrier { color: #abe1f2; }
+#barrier.active { position: relative; overflow: hidden; }
+#barrier.active::after { content: ""; position: absolute; bottom: 0; left: 0; height: 3px; width: var(--remaining); background: #89dffc; }
 #burst-result { color: #e4caff; border-left: 3px solid #bf8aff; }
 #rune { color: #edc27c; }
 #hand-view { position: absolute; top: 1rem; right: 1rem; width: min(22vw, 10rem); aspect-ratio: 4 / 3; overflow: hidden; border-radius: .4rem; background: #121917; pointer-events: none; }

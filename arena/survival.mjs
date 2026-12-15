@@ -13,7 +13,7 @@ export function createRun() {
     wave: 1, phase: 'combat', score: 0, defeated: 0, health: duel.health,
     barrierLeft: 0, burstLeft: 0, enemies: [createSwordsman(0, 3.5, Math.PI)], combatMs: 0, coins: [],
     slots: Array(slotCount).fill(null), selected: 0,
-    fireballs: [], chains: [], orbs: [], orbBlockLeft: 0, burst: null, hasteLeft: 0,
+    fireballs: [], chains: [], orbs: [], blockLeft: 0, blockKind: null, burst: null, hasteLeft: 0,
   };
 }
 

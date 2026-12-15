@@ -10,7 +10,7 @@ test('one warning per attack type on wind-up, no repeats while charging', () => 
   const ready = { ...run, enemies: run.enemies.map(e => ({ ...e, phase: 'wind-up' })) };
   assert.deepEqual(combatSounds(run, ready), ['charge', 'slam', 'swing']);
   assert.deepEqual(combatSounds(ready, ready), []);
-  assert.deepEqual(combatSounds(ready, { ...ready, health: 75, orbBlockLeft: 0.5 }), ['hurt', 'block']);
+  assert.deepEqual(combatSounds(ready, { ...ready, health: 75, blockLeft: 0.5 }), ['hurt', 'block']);
   assert.deepEqual(combatSounds(ready, { ...ready, phase: 'prepare', enemies: [], score: 3 }), ['pickup', 'clear']);
 });
 
