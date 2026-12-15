@@ -67,7 +67,7 @@ test('fine camera jitter does not reject deliberately slow straight and corner s
   const upward = line.map(([x, y]) => [y, 1 - x]);
   const corner = [...upward.toReversed(), ...line.map(([x, y]) => [x + 0.35, y + 0.15])];
   assert.equal(finishDensePath(line).spell, 'Blink');
-  assert.equal(finishDensePath(upward).spell, 'Leap');
+  assert.equal(finishDensePath(upward).spell, null);
   assert.equal(finishDensePath(corner).spell, 'Fireball');
 });
 
@@ -202,24 +202,24 @@ test('a tilted L with a small upward flick remains Fireball', () => {
   assert.equal(detect('fist', 660).spell, 'Fireball');
 });
 
-test('Blink accepts an inverted V with a sharp or rounded peak and stays distinct from Heal', () => {
+test('Leap accepts an inverted V with a sharp or rounded peak and stays distinct from Heal', () => {
   for (const path of [
     [[0.2, 0.5], [0.3, 0.35], [0.4, 0.2], [0.5, 0.35], [0.6, 0.5]],
     [[0.25, 0.6], [0.32, 0.48], [0.4, 0.34], [0.44, 0.33], [0.5, 0.4], [0.56, 0.55]],
   ]) {
     const result = finishDensePath(path);
-    assert.equal(result.spell, 'Blink');
+    assert.equal(result.spell, 'Leap');
     assert.equal(result.barrier.cast, false);
     assert.equal(finishDensePath(path.map(([x, y]) => [x, 1 - y])).spell, 'Heal');
   }
 });
 
-test('Leap accepts shorter, tilted and curved upward strokes with a closing dip', () => {
+test('upward strokes and closing dips cannot trigger Leap', () => {
   for (const path of [
     [[0.5, 0.61], [0.48, 0.55], [0.46, 0.51], [0.44, 0.46]],
     [[0.4, 0.7], [0.44, 0.6], [0.48, 0.52], [0.5, 0.41], [0.49, 0.46]],
     [[0.5, 0.6], [0.46, 0.51], [0.45, 0.43], [0.5, 0.32]],
-  ]) assert.equal(finishDensePath(path).spell, 'Leap');
+  ]) assert.equal(finishDensePath(path).spell, null);
   assert.equal(finishDensePath([[0.5, 0.7], [0.5, 0.5], [0.5, 0.4], [0.5, 0.6]]).spell, null);
 });
 

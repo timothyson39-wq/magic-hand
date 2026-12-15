@@ -8,8 +8,8 @@ import { castLeap, createRun, cycleSlot, defeatEnemy, storeSpell } from './survi
 const idle = { yaw: 0, forward: 0, right: 0 };
 const origin = { x: 0, z: 0 };
 
-test('only deliberate upward travel stores Leap', () => {
-  for (const [start, end, spell] of [[0.7, 0.35, 'Leap'], [0.5, 0.43, null], [0.3, 0.7, null]]) {
+test('vertical strokes no longer store Leap', () => {
+  for (const [start, end, spell] of [[0.7, 0.35, null], [0.5, 0.43, null], [0.3, 0.7, null]]) {
     const detect = createLabDetector();
     detect('fist', 0);
     detect('fist', 100);

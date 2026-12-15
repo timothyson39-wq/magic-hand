@@ -113,7 +113,7 @@ let saveState = 'idle';
 const discard = document.querySelector('#discard');
 const slotBar = document.querySelector('#slots');
 const runeSymbols = Object.freeze({
-  Fireball: 'L', Heal: 'V', Blink: '∧', 'Lightning Bolt': 'Z', Haste: '>', Leap: '↑',
+  Fireball: 'L', Heal: 'V', Blink: '→', 'Lightning Bolt': 'Z', Haste: '>', Leap: '∧',
 });
 const slotViews = run.slots.map((_, index) => {
   const item = document.createElement('li');

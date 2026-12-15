@@ -4,7 +4,7 @@
 
 ## Owner combat playtest and rune changes
 
-The owner reported good Haste recognition and successful Lightning chains, Barrier blocks against mage orbs and jumps over knight slams. Leap recognition and horizontal Blink were difficult. Synthetic checks now cover shorter slanted Leap strokes, closing dips and sharp or rounded inverted V shapes for Blink. Pending webcam check — alternate ↑, ∧ and V, then try Space followed by E with Leap selected.
+The owner confirmed Haste recognition, Lightning chains, Barrier blocks against mage orbs and jumps over knight slams. Leap now uses an inverted V (∧). Blink remains a rightward line (→). Synthetic checks cover sharp and rounded peaks and rejection of straight upward strokes. Pending webcam check — alternate ∧, V and →, then try Space followed by E with Leap selected.
 
 ## Camera and spell guidance
 
@@ -145,7 +145,7 @@ Prototype wave 5 introduces the armored knight. Automated checks cover the full-
 
 ## Leap
 
-The upward line prepares Leap in combat or preparation. Automated checks cover casting after a normal jump during ascent, at the peak and on descent. Tests cover direction, minimum travel, instant-spell suppression, height, melee evasion and duplicate retention. Pending webcam check — compare raising the finger with a deliberate stroke after the steady hold. Try aiming down during Leap.
+The inverted V prepares Leap in combat or preparation. Automated checks cover casting after a normal jump during ascent, at the peak and on descent. Tests cover direction, minimum travel, instant-spell suppression, height, melee evasion and duplicate retention. Pending webcam check — compare raising the finger with a deliberate stroke after the steady hold. Try aiming down during Leap.
 
 ## Jump
 
@@ -171,7 +171,7 @@ Synthetic checks in [lightning.test.mjs](arena/lightning.test.mjs) exercise Z re
 
 **Passed in owner playtesting.** The owner found the 5-meter distance appropriate, reported no issues with accidental triggers and rated rightward-line recognition acceptable. Recognition accuracy was not measured.
 
-Automated tests cover an inverted V, a rightward line, drift and reversed strokes, consecutive casts, wall angles and crowded landings. Manual checks still unconfirmed include passing through a swordsman, stopping at a wall and retaining the spell when fully blocked.
+Automated tests cover a rightward line, drift and reversed strokes, consecutive casts, wall angles and crowded landings. Manual checks still unconfirmed include passing through a swordsman, stopping at a wall and retaining the spell when fully blocked.
 
 ## Simultaneous Fireballs and Burst feedback
 
