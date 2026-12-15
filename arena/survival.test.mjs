@@ -20,7 +20,20 @@ test('enemy movement escalates after wave six without shortening the warning', (
   assert.equal(warning.health, 100);
   assert.equal(advanceEncounter(warning, player, 0.02).health, 75);
 });
-import { collectCoins, createRun, defeatEnemy, preparationPrompt, startNextWave } from './survival.mjs';
+import { collectCoins, createRun, defeatEnemy, pickupHint, preparationPrompt, startNextWave } from './survival.mjs';
+
+test('coin guidance follows the closest pickup and rotates with view only during preparation', () => {
+  const player = { x: 0, z: 0 };
+  const run = { ...createRun(), coins: [{ x: 4, z: 0 }, { x: 0, z: -2 }] };
+  assert.equal(pickupHint(run, player, 0), '');
+  const setup = { ...run, phase: 'prepare' };
+  assert.equal(pickupHint(setup, player, 0), '↓ Nearest coin · 2.0 m');
+  assert.equal(pickupHint(setup, player, -5 * Math.PI), '↑ Nearest coin · 2.0 m');
+  const one = collectCoins(setup, setup.coins[1]);
+  assert.equal(pickupHint(one, player, 0), '→ Nearest coin · 4.0 m');
+  assert.equal(pickupHint(one, { x: 4, z: 0, height: 1 }, 0), 'Land to collect');
+  assert.equal(pickupHint(collectCoins(one, one.coins[0]), player, 0), '');
+});
 
 test('preview matches the spawned lineup and counts uncollected coins across ten waves', () => {
   let run = createRun();

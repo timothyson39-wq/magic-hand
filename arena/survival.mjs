@@ -98,10 +98,34 @@ export function defeatEnemy(run, enemy) {
   };
 }
 
+const directions = ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖'];
+export function pickupHint(run, player, yaw) {
+  if (run.phase !== 'prepare' || !run.coins.length) return '';
+  let nearest = Infinity;
+  let bearing;
+  for (const coin of run.coins) {
+    const x = coin.x - player.x;
+    const z = coin.z - player.z;
+    const squared = x * x + z * z;
+    if (squared < nearest) {
+      nearest = squared;
+      bearing = Math.atan2(x, z) - yaw;
+    }
+  }
+  if (nearest <= pickupRadius ** 2) return 'Land to collect';
+  const index = Math.round(bearing * 4 / Math.PI);
+  return directions[((index % 8) + 8) % 8] + ' Nearest coin · ' + Math.sqrt(nearest).toFixed(1) + ' m';
+}
+
 export function collectCoins(run, player) {
   if (!run.coins.length || (player.height ?? 0) > pickupRadius) return run;
-  const coins = run.coins.filter(coin => Math.hypot(coin.x - player.x, coin.z - player.z) > pickupRadius);
-  if (coins.length === run.coins.length) return run;
+  const outside = coin => (coin.x - player.x) ** 2 + (coin.z - player.z) ** 2 > pickupRadius ** 2;
+  const first = run.coins.findIndex(coin => !outside(coin));
+  if (first < 0) return run;
+  const coins = run.coins.slice(0, first);
+  for (let i = first + 1; i < run.coins.length; i++) {
+    if (outside(run.coins[i])) coins.push(run.coins[i]);
+  }
   return { ...run, coins, score: run.score + run.coins.length - coins.length };
 }
 

@@ -39,6 +39,7 @@ button:focus-visible { outline: 2px solid #f1ead8; outline-offset: 4px; }
 #slots [aria-current="true"] kbd { color: #ffd181; }
 #hud { position: absolute; top: 1rem; left: 1rem; display: grid; justify-items: start; gap: .35rem; max-width: min(64vw, 20rem); pointer-events: none; }
 #hud p { margin: 0; padding: .32rem .65rem; border-radius: .3rem; background: #121917e8; font-variant-numeric: tabular-nums; }
+#coin-hint { color: #ffe391; }
 #wave-prompt { color: #edc27c; white-space: pre-line; border-left: 3px solid currentColor; }
 #entry { max-height: calc(100dvh - 2rem); overflow-y: auto; }
 #entry details { border-top: 1px solid #45524b; margin-top: .85rem; padding-top: .65rem; }

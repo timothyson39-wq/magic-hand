@@ -8,7 +8,7 @@ import { classifyPose, createLabDetector } from '../gesture.mjs';
 import { createRuneTrail } from '../rune-trail.mjs';
 import { advanceFireballs, advanceLightning, castFireball, castLightning } from './fireball.mjs';
 import {
-  collectCoins, createRun, preparationPrompt, recordCombatTime, startNextWave,
+  collectCoins, createRun, pickupHint, preparationPrompt, recordCombatTime, startNextWave,
   castBlink, castLeap, cycleSlot, spellKey, spendSelectedSpell, storeSpell,
 } from './survival.mjs';
 import { arenaAccount, completedRun, restartAction, runSummary, saveCompletedRun } from './run-history.mjs';
@@ -48,6 +48,7 @@ const hasteStatus = document.querySelector('#haste');
 const hud = document.querySelector('#hud');
 const runScore = document.querySelector('#run-score');
 const wavePrompt = document.querySelector('#wave-prompt');
+const coinHint = document.querySelector('#coin-hint');
 const shield = document.querySelector('#shield');
 const blinkFlash = document.querySelector('#blink-flash');
 const barrierStatus = document.querySelector('#barrier');
@@ -302,6 +303,9 @@ function updateRunHud() {
   const score = 'Wave ' + run.wave + ' · Score ' + run.score + ' · Enemies left ' + run.enemies.length;
   if (runScore.textContent !== score) runScore.textContent = score;
   wavePrompt.hidden = run.phase !== 'prepare';
+  const hint = pickupHint(run, position, rotation.yaw);
+  coinHint.hidden = !hint;
+  if (coinHint.textContent !== hint) coinHint.textContent = hint;
   if (wavePrompt.hidden) return;
   const prompt = preparationPrompt(run);
   if (wavePrompt.textContent !== prompt) wavePrompt.textContent = prompt;
@@ -482,13 +486,17 @@ function createProjectileView(babylon, scene, name, diameter, color) {
 
 function createCoinView(babylon, scene) {
   const coins = new Map();
+  let previousDrops;
   const gold = new babylon.StandardMaterial('coin gold', scene);
   gold.diffuseColor = babylon.Color3.FromHexString('#e6ac36');
   gold.emissiveColor = babylon.Color3.FromHexString('#926118');
 
   return (drops, seconds) => {
-    for (const [id, mesh] of coins) {
-      if (!drops.some(coin => coin.id === id)) {
+    if (previousDrops !== drops) {
+      previousDrops = drops;
+      const remaining = new Set(drops.map(coin => coin.id));
+      for (const [id, mesh] of coins) {
+        if (remaining.has(id)) continue;
         mesh.dispose();
         coins.delete(id);
       }
