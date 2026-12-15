@@ -1,6 +1,6 @@
-# Magic Hand — Roadmap and Review 1 readiness
+# Magic Hand — Roadmap and review milestones
 
-**Status as of December 14, 2026:** Planning draft ready for owner review. Creative Project Review 1 evidence is incomplete. Exact Canvas requirements and submission status are unverified.
+**December 15, 2026.** The owner reported completing the Career Research cross-links and submitting Review 1. The [Review 2 guide](REVIEW-2.md) documents the first playable checkpoint and separates later development. Exact Canvas requirements for Review 2 remain unverified.
 
 ## Dream, Promise and Experiment
 
@@ -34,7 +34,9 @@ The final playable game is the project priority. Each phase yields something the
 | 7 · Assets | Replace placeholders with licensed low-poly models, animations, textures and sound. Check readability, rig compatibility and collision behavior. | Stable asset boundaries and playable combat |
 | 8 · Integration | Test the complete game and account flow on the target laptop, rerun performance checks and fix regressions. Record release evidence and any remaining limits. | Phases 1–7 |
 
-## IS218 Section 001 — Creative Project Review 1
+## IS218 Section 001 — Creative Project Review 1 planning archive
+
+The checklist below preserves the original pre-submission planning record. The [research site](https://timothyson39-wq.github.io/magic-hand/) was subsequently published. The owner chose to skip the peer check.
 
 This preparation checklist draws on the course notes, Review 1 planning discussion and Creative handoff. The handoff places the published research and plan in Review 1 and the first playable slice in Review 2.
 

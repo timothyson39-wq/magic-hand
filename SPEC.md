@@ -10,7 +10,7 @@
 Magic Hand is a low-poly, first-person fantasy arena survival game for desktop browsers. It is for players who enjoy niche, immersive games that reward patience, practice and mastery. The challenge should come from learning spells and making decisions under pressure. Correct gestures that the camera fails to recognize are a usability problem.
 
 - **Arena.** A small open field with a few hills, scattered trees and optional rocks. Use low-poly human enemies in a medieval fantasy setting.
-- **Controls.** Move with WASD, aim with the mouse, sprint with Shift and jump with Space. While airborne, retain momentum and allow minor directional adjustments. Exact movement tuning is open.
+- **Controls.** Move with WASD, aim with the mouse, sprint with Shift and jump with a key still to be chosen. Space casts the selected spell. While airborne, retain momentum and allow minor directional adjustments. Exact movement tuning is open.
 - **Combat.** Fight endlessly escalating waves until death. Enemy attacks have readable wind-up, attack and recovery phases. The between-wave design gives the player unlimited preparation time and lets them manually start the next wave. Health and unused spells carry over. Healing comes from magic only.
 - **Health.** Start at 100 HP. There is no passive regeneration or post-hit invulnerability. Enemy attacks resolve at distinct intervals. Death ends the run.
 - **Score.** Defeated enemies drop collectible coins. Collecting coins increases the score, which starts at zero and is shown on death. Coins serve as score only. Wave count and other run statistics supplement it.
@@ -26,16 +26,16 @@ The approved initial coin drops are 1, 2 and 3 for Swordsman, Battle Mage and He
 
 ## Confirmed spell rules
 
-Combat and spell casting run in real time. Slow motion is available as a development and testing concept only. A player can cast two instant spells through hand transitions or prepare a rune to use later. Draw a rune with the index finger after transitioning from a fist to an extended index finger. A recognized rune stores one spell. Number keys select one of five slots and left-click releases the selected spell. A stored spell is consumed on use and duplicate copies may occupy separate slots. Instant spells bypass inventory. The game uses no mana.
+Combat and spell casting run in real time. Slow motion is available as a development and testing concept only. A player can cast two instant spells through hand transitions or prepare a rune to use later. Draw a rune with the index finger after transitioning from a fist to an extended index finger. A recognized rune stores one spell. Runes fill the first empty slot. Keys 1–5 select directly. Scrolling up or down cycles backward or forward through all five slots, including empty slots, with wraparound. Space or left-click releases the selected spell. A stored spell is consumed on use and duplicate copies may occupy separate slots. Instant spells bypass inventory. The game uses no mana.
 
 | Spell | Input and category | Intended effect |
 | --- | --- | --- |
 | Barrier | Open palm → fist · instant defense | Creates a protective shield around the player |
-| Arcane Burst | Fist → open palm · instant offense | Damages and knocks back nearby enemies |
-| Fireball | Rune · stored offense | Launches a fire projectile |
+| Arcane Burst | Fist → open palm · instant offense | Testing knockback only. Interrupts all enemy bodies overlapping a 3-meter radius, including those behind others, and pushes them up to 6 meters. Damage deferred. |
+| Fireball | Rune · stored offense | Multiple projectiles can fly independently. Each hits only the first enemy in its path. |
 | Lightning Bolt | Rune · stored offense | Immediately strikes the aimed target |
-| Heal | Rune · stored healing | Restores lost HP up to the health cap |
-| Blink | Rune · stored movement | Teleports a short distance forward |
+| Heal | Rune · stored healing | V rune. Restores 25 HP up to 100, retaining the spell at full health. During testing, usable in combat and preparation without a cooldown or per-wave limit. |
+| Blink | Rune · stored movement | Prototype rightward line. Teleport up to 5 meters along the horizontal facing direction, through enemies to a clear landing inside the arena. No cooldown. Keep the spell if blocked. |
 | Haste | Rune · stored movement | Increases movement speed temporarily |
 | Leap | Rune · stored movement | Launches the player upward, above a normal jump |
 
@@ -48,7 +48,7 @@ Combat and spell casting run in real time. Slow motion is available as a develop
 | Inventory full | **Open.** Reject the new spell and show feedback. Keep the five existing spells. |
 | Unrecognized rune | **Open.** Show a failure indicator and leave the inventory and effects unchanged. |
 | Tracking loss | **Open.** Cancel an unfinished gesture and reset transition history on reacquisition. |
-| Repeated casting | **Open.** Evaluate cooldowns, especially for Barrier and Arcane Burst. Applicability, durations and gesture debounce are undecided. |
+| Repeated casting | Arcane Burst has a 3-second prototype cooldown and a separate HUD indicator. Final cooldowns and gesture timing remain open. |
 | Camera unavailable | **Open.** Propose a keyboard input adapter for development and automated testing. A player-facing fallback mode is undecided. |
 | Rune and movement tuning | **Open.** Rune shapes and templates, confidence thresholds, spell potency and durations, Blink collision behavior, Leap height, exact air control and airborne casting are for the prototype and playtests. |
 | Wave and retry controls | **Open.** Start-next-wave key, restart flow, HUD layout and save-failure UX are undecided. |

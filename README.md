@@ -2,18 +2,19 @@
 
 Magic Hand is a planned low-poly, first-person fantasy arena survival game for desktop browsers. Move and aim with keyboard and mouse, then use your webcam to prepare runes or cast instant spells. Survive endless waves of human enemies, collect their coins and improve your personal best.
 
-**Stage:** Prototype. The local Gesture Lab and first-person Training Arena are available for testing.
+**Stage:** Playable prototype. See the [Review 2 guide](REVIEW-2.md) for the original checkpoint, evidence and demo steps. This branch includes later work through Blink and local accounts.
 
 ## Planned controls
 
 | Input | Action |
 | --- | --- |
 | WASD and mouse | Move and aim |
-| Shift and Space | Sprint and jump |
+| Shift | Sprint (jump key undecided) |
 | Open palm → fist | Cast Barrier instantly |
 | Fist → open palm | Cast Arcane Burst instantly |
 | Fist → extend index finger | Start drawing a rune for storage |
-| Number keys 1–5 and left-click | Select and release a stored spell |
+| 1–5 or mouse wheel | Select a slot, including empty slots |
+| Space or left-click | Cast the selected spell |
 
 The game runs in real time. The camera is intended for local gesture processing with no recording or uploads. The rune finish gesture, casting hand and camera fallback behavior are open. See [SPEC.md](SPEC.md).
 
@@ -25,9 +26,15 @@ From the repository root, run `node lab/serve.mjs` and open [the local arena](ht
 
 The Swordsman walks toward you, raises its sword, and swings after a 0.8-second wind-up. Use WASD to move out of reach or choose **Enable webcam** before entering to use Barrier. Show an open palm until **Barrier ready** appears, then close your fist as the sword goes up. A Barrier lasts one second and absorbs one hit. An unblocked hit costs 25 health. At zero health, select **Restart arena** to try again.
 
-To fight back, draw the L-shaped **Fireball** rune as in the Gesture Lab. When the slot reads **Fireball stored**, aim the reticle and left-click. One hit defeats the Swordsman in this encounter. A miss still uses the stored spell, so draw another L to reload.
+For **Arcane Burst**, hold a fist until the purple star beside the five slots says **Open**, then show your palm. During combat this interrupts swings and pushes enemies within 3 meters back up to 6 meters without damage. It spends no slot. Purple ripples mark the cast location. All enemies whose bodies overlap the 3-meter circle flash violet, even behind other enemies. Walls can shorten the push. The HUD reports the number hit or that nobody was in range. The ring and timer show the 3-second cooldown, even if you missed. After Barrier or a rune, keep your fist closed for half a second to arm Burst deliberately.
 
-After a hit defeats the Swordsman, walk over its coin to add one point. You have unlimited time to prepare another rune. Press **N** to start the next wave. Each wave uses one Swordsman at this stage. Health, any stored Fireball, and uncollected coins carry over. At zero health, the entry screen shows the final score and wave.
+To fight back, draw the L-shaped **Fireball** rune as in the Gesture Lab. Each L fills the first empty slot, up to five. Scroll up for the previous slot or down for the next, wrapping through all five. Press 1–5 to select directly. Aim and press Space or left-click during combat to spend the gold-bordered slot. A miss still spends the spell. Switch to another loaded slot and cast again immediately. Each Fireball travels independently.
+
+For **Heal**, draw a V from top left to bottom center to top right in the preview, then close your fist. Select the green Heal slot and press Space or left-click to restore up to 25 HP. Heal works during combat and preparation with no cooldown or per-wave limit. At 100 HP the spell stays stored.
+
+For **Blink**, draw a straight line from left to right across at least a fifth of the preview and close your fist. Select the blue slot and press Space or left-click. You teleport up to 5 meters forward, even through enemies, stopping at the farthest clear spot before a wall. A blocked cast keeps the spell. You can practice between waves and cast consecutive copies without a cooldown.
+
+After a hit defeats a Swordsman, walk over its coin to add one point. All Swordsmen in a wave spawn together on the far side of the arena: one on wave 1, two on waves 2–3, three on waves 4–5, and four from wave 6 onward. A Fireball hits only the first enemy in its path. Barrier absorbs one hit even if several swings land together. After the last Swordsman falls, you have unlimited time to prepare another rune. Press **N** when you are ready. Health, all stored spells, and uncollected coins carry over. At zero health, the entry screen shows the final score and wave.
 
 ### Run the local Gesture Lab
 
@@ -35,12 +42,28 @@ From the repository root, run `node lab/serve.mjs` and open [the local lab](http
 
 The lab is an early prototype. Its pose thresholds are starting values for testing on a real webcam. See [TESTING.md](TESTING.md) for the planned experiment.
 
-To try the Fireball rune, hold a fist briefly, extend your index finger, then hold the fingertip still until **Drawing Fireball rune** appears. Draw an **L** down then right as seen in the mirrored preview, with your finger angled away from the lens. Close your fist briefly to store it. The Barrier count should stay the same. **Cast stored Fireball** uses the one prototype slot.
+To try the Fireball rune, hold a fist briefly, extend your index finger, then hold the fingertip still until **Drawing rune** appears. Draw an **L** down then right as seen in the mirrored preview, with your finger angled away from the lens. Close your fist briefly to store it. The Barrier count should stay the same. Try a V for Heal using the same start and finish. **Cast stored spell** clears the single lab slot.
+
+### Sign in and save runs
+
+Run the arena with Flask to enable accounts and private history. From the repository root, use PowerShell:
+
+```powershell
+python -m venv .venv
+.venv\Scripts\python.exe -m pip install -r requirements.txt
+.venv\Scripts\python.exe -B -m flask --app webapp run --port 4175
+```
+
+Open [the arena on port 4175](http://127.0.0.1:4175/arena/), select **Sign in to save runs**, and create an account. Return to the arena before starting a run. On defeat, the arena saves your coin score, highest wave, enemies defeated, combat time, and completion time. Open **Private run history** to see your bests and completed runs. Preparation time is excluded. Guest runs remain playable.
+
+SQLite stores accounts and results in `instance/magic-hand.sqlite3`. The local server generates a fresh session secret when it starts, so sign in again after a restart. To keep sessions across restarts, supply a private `MAGIC_HAND_SECRET` through the environment. The development server binds to localhost. Run backend checks with `.venv\Scripts\python.exe -B -m unittest webapp.test_webapp`.
+
+Open **Account settings** from **Private run history** to update your username or password. A password change requires your current password and signs out other sessions. Your saved runs stay attached to your account.
 
 ### Planned game setup
 
 - **Planned prerequisites.** A desktop browser, webcam, keyboard and mouse. Local development is expected to use Git, Node.js/npm and Python. Blender is optional for asset work. Docker is part of the proposed reproducible setup.
-- **Full game setup.** Dependency manifests, database initialization and production hosting are pending.
+- **Full game setup.** Account settings work locally. Production hosting remains open.
 - **Camera access.** Use a secure context such as localhost for local development or HTTPS when hosted, and grant browser camera permission. [MDN camera API](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia)
 
 ## Review the plan

@@ -1,6 +1,32 @@
 # Magic Hand — Test plan
 
-**Status:** The first Barrier prototype is running locally. Formal recognition and performance trials are planned. The thresholds below are proposed targets.
+**December 15, 2026.** The [Review 2 checkpoint](REVIEW-2.md) passed 26 automated checks. The later build through Blink passed 56 gameplay checks and 9 backend checks. Formal recognition and performance trials are planned. The thresholds below are proposed targets.
+
+## Blink playtest
+
+**Passed in owner playtesting.** The owner found the 5-meter distance appropriate, reported no issues with accidental triggers and rated rightward-line recognition acceptable. Recognition accuracy was not measured.
+
+Automated tests cover a rightward line, drift and reversed strokes, consecutive casts, wall angles and crowded landings. Manual checks still unconfirmed include passing through a swordsman, stopping at a wall and retaining the spell when fully blocked.
+
+## Simultaneous Fireballs and Burst feedback
+
+The owner confirmed multiple projectiles work and suspected the Burst radius explains occasional misses. The owner preferred the increased 6-meter knockback with the radius held at 3 meters.
+
+The owner reported unclear knockback, possible shielding by front enemies and a delay between Fireballs. Automated checks cover four simultaneous Burst targets including a rear body at the range edge, zero hits, independent shots, same-frame hits, duplicate coin prevention and clearing shots at wave end. Pending webcam playtest — look for purple ripples and a hit count when casting near a group, near a wall and out of range. Switch slots and fire two stored spells before either lands.
+
+## Arcane Burst playtest
+
+Automated checks cover nearby attackers, interrupted swings, walls, cooldown, inventory, tracking loss and immediate hand reversals. Pending webcam check — in wave 2, hold a fist until the separate purple icon says Open. Open your palm with both enemies nearby. Check that both move back, the ring refills over three seconds, and the slots stay unchanged. Try reopening immediately after Barrier and after a rune. Check for unwanted casts and confirm a deliberate Burst still works.
+
+## Heal playtest
+
+The owner confirmed healing worked and V and L were distinct, but V attempts were often missed. The revised detector accepts shorter return strokes, wider angles, rounded turns and small dips at the end. Synthetic checks cover these variations, L recognition with a slight upward flick, Barrier suppression, repeated healing between waves, combat healing and the health cap.
+
+The owner reported substantially better V recognition after the revision. Attempt counts were not measured. Verify +25 HP after taking a hit and confirm a full-health cast keeps the spell.
+
+## Arena spell bar
+
+The owner confirmed slot switching and casting with Space. Automated checks cover five copies, overflow, empty selection, wraparound, Space repeat suppression, refilling a gap and wave carry-over. Pending webcam check — store five Fireballs during preparation, attempt a sixth, then start the wave and try both casting controls. Confirm the gold border follows selection and Barrier leaves the slots intact.
 
 ## Barrier prototype check
 
@@ -10,7 +36,7 @@
 
 ## Stored rune prototype check
 
-The lab uses an L-shaped Fireball rune and one storage slot. The owner reported that Barrier and Fireball stayed separate and the other fingers did not start drawing. L recognition was better with their dominant right hand. Raising the index finger added an unwanted upward stroke, and pointing at the camera sometimes interrupted drawing.
+The lab now supports L for Fireball and V for Heal with one storage slot. The owner reported that Barrier and Fireball stayed separate and the other fingers did not start drawing. L recognition was better with their dominant right hand. Raising the index finger added an unwanted upward stroke, and pointing at the camera sometimes interrupted drawing.
 
 The prototype waits for the fingertip to settle and can resume after a brief tracking gap near the end of the stroke. Automated checks cover those behaviors and isolation from Barrier.
 
@@ -55,6 +81,12 @@ If accuracy depends heavily on lighting, motion or position, test simpler rune t
 - **Checked** — The arena rendered in the in-app browser. Entering the arena, moving with W, dragging to turn, and pressing Escape to return to the entry screen were exercised. The owner then played in Chrome and reported that the arena felt good. Automated checks cover direction, diagonal speed, wall bounds, and mouse look limits.
 - **Next** — Playtest the Swordsman’s dodge timing in Chrome.
 
+### Mouse look follow-up
+
+The owner reported occasional abrupt camera turns during play. The arena now uses lower sensitivity, ignores unusually large mouse events and the first movement after mouse capture, and limits the turn applied per frame. Tests cover normal motion, focus changes, large input events, and a burst of inputs with no delayed turn afterward. Retest in Chrome by sweeping the mouse, releasing and recapturing it, and repeating while webcam tracking is on.
+
+The owner retried the updated arena and reported that mouse look felt much better.
+
 ## Swordsman encounter check
 
 - **Changed** — The Swordsman walks toward the player, raises its sword and commits to a direction before swinging. The owner found the initial wind-up slow in a playtest, so it was shortened from 1.1 seconds to 0.8. The palm-to-fist gesture now activates a one-second Barrier that absorbs one hit. An unblocked hit costs 25 health.
@@ -69,9 +101,20 @@ If accuracy depends heavily on lighting, motion or position, test simpler rune t
 
 ## Survival loop prototype check
 
-Defeating a Swordsman drops one coin and opens a preparation period. Walk over the coin to add one point. Press **N** to start the next wave with the same health and any stored Fireball. The prototype repeats one Swordsman per wave. Automated checks cover one drop per wave, one point per collected coin, wave advancement, and score and health carry-over. In Chrome, defeat two Swordsmen, collect both coins, then end the run and check that the final score is two.
+Each defeated Swordsman drops one coin. Walk over the coin to add one point. The last defeat in a wave opens preparation. Press **N** to start the next wave with the same health and any stored Fireball. The owner confirmed the earlier wave counts and reported that sequential arrivals added little difficulty. The revised waves spawn the entire group together (1, 2, 2, 3, 3, then 4). Automated tests cover simultaneous approaches, spacing, shared Barrier timing, nearest Fireball impact, pickups, and carry-over. The owner confirmed multiple enemies now spawn together. Pending Chrome check — defeat one and confirm the survivor keeps moving or attacking. Collect all three coins through wave 2 and check that the score is three before starting wave 3.
 
-**December 15 webcam playtest.** The owner reported reaching wave 10 with a score of 9, consistent with collecting one coin from each of the nine cleared waves. The playtest confirmed that the wave and scoring loop repeated through those rounds.
+**December 15 webcam playtest.** On the earlier one-Swordsman-per-wave build, the owner reached wave 10 with a score of 9. The playtest confirmed that the wave and scoring loop repeated through those rounds.
+
+## Private run history check
+
+- **Changed** — Added local Flask and SQLite account access and automatic saving on defeat. The private history shows the player’s best score, highest wave, and completed runs. The arena includes enemies defeated and combat time, with preparation time excluded.
+- **Checked** — In a disposable browser session, created an account, saw an empty history, entered the arena and let the Swordsman end the run. The save confirmation appeared and the history showed a new wave-one result. Automated checks cover private access between two accounts, login and logout, password hashing, retry deduplication, persistence after restarting Flask, and combat-only timing.
+- **Owner playtest** — The owner created an account, signed in, played one round, and confirmed that the result appeared in their private history.
+
+## Account settings check
+
+- **Changed** — Players can update their username or change their password from private history. Password changes require the current password and sign out other sessions.
+- **Checked** — Automated checks cover invalid or duplicate usernames, rejection of a wrong current password, new-credential sign-in, session revocation, and preservation of existing run history. The local database upgrade passed SQLite’s integrity check with the same account and run counts.
 
 ## Gameplay checks
 
@@ -79,9 +122,9 @@ Defeating a Swordsman drops one coin and opens a preparation period. Walk over t
 | --- | --- |
 | Movement and world | Walk, aim, sprint, jump and land on several terrain slopes. Verify bounds and collisions. Airborne controls allow small corrections while momentum persists. Check Leap against a normal jump. |
 | Instant gestures | Replay palm → fist and fist → palm. Observe one appropriate instant effect per deliberate transition and unchanged inventory. Test ordinary movement, held poses and exits from rune drawing for accidental casts. |
-| Rune and slots | Start drawing from fist → index finger. Prepare six attempts with duplicates, select by number key and click to release. Check a limit of five, one use per stored copy and independent instant abilities. |
+| Rune and slots | Start drawing from fist → index finger. Prepare six attempts with duplicates, cycle through empty and occupied slots in both directions, then use 1–5 to select directly. Cast with Space and left-click. Verify held Space does not repeat. Check a limit of five, one use per stored copy and independent instant abilities. |
 | Proposed recovery behavior | Simulate an invalid rune, full inventory, denied permission, camera disconnect and tracking loss in mid-stroke. Check the agreed behavior after decision approval. The current proposals are feedback for rejected runes and full slots, safe cancellation on tracking loss and a developer keyboard path. |
-| Spell effects | Check Fireball projectile damage, Lightning Bolt aim, Heal versus the HP cap, Barrier protection, Arcane Burst damage and knockback, and Blink, Haste and Leap movement. Verify tuned ranges and timings against the approved configuration when available. |
+| Spell effects | Check Fireball projectile damage, Lightning Bolt aim, Heal versus the HP cap, Barrier protection, Arcane Burst knockback without damage, and Blink, Haste and Leap movement. Verify tuned ranges and timings against the approved configuration when available. |
 | Enemies and health | Observe each wind-up, attack and recovery. Test consecutive valid hits, no between-hit protection, no damage every frame and no passive healing. Verify death ends the run. |
 | Waves and scoring | Clear one wave, wait in preparation, then manually begin another. Verify carry-over of health and unused spells and that preparation time is excluded from combat time. Test coin values and pickup-only scoring. Check final score on death and stat reset for a new run once the restart flow is defined. |
 | Camera privacy | Inspect browser requests and logs during camera use and server persistence. Verify that only expected assets, application requests and run fields travel over the network. Confirm that camera frames, landmarks and paths stay local and that tracks end when the feature closes. |
