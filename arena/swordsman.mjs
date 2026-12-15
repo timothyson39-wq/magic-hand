@@ -131,7 +131,8 @@ function spreadEnemies(enemies, player) {
   // Resolve crowded groups without rotating locked swings.
   const limitX = arena.halfWidth - duel.bodyClearance / 2;
   const limitZ = arena.halfDepth - duel.bodyClearance / 2;
-  for (let pass = 0; pass < 5; pass++) {
+  // At most four bodies. Stop as soon as no meaningful overlaps remain.
+  for (let pass = 0; pass < 20; pass++) {
     let crowded = false;
     for (let i = 0; i < enemies.length; i++) {
       const a = enemies[i];
@@ -140,11 +141,14 @@ function spreadEnemies(enemies, player) {
         const dx = b.x - a.x;
         const dz = b.z - a.z;
         const distance = Math.hypot(dx, dz);
-        if (distance >= duel.bodyClearance) continue;
+        if (distance >= duel.bodyClearance - 1e-6) continue;
         crowded = true;
         const shift = (duel.bodyClearance - distance) / 2;
-        const x = distance ? shift * dx / distance : shift;
-        const z = distance ? shift * dz / distance : 0;
+        // Two bodies pushed to the same wall point separate along the wall.
+        // Pushing perpendicular to it would immediately clamp one body back.
+        const verticalWall = Math.abs(a.x) >= limitX - 1e-6;
+        const x = distance ? shift * dx / distance : verticalWall ? 0 : shift;
+        const z = distance ? shift * dz / distance : verticalWall ? shift : 0;
         a.x -= x;
         a.z -= z;
         b.x += x;

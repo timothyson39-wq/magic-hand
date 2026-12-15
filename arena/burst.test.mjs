@@ -54,6 +54,27 @@ test('an out-of-range cast reports zero hits and the wave stays at its cast posi
   assert.equal(advanceEncounter(cast, player, 0.05).burst.z, -5);
 });
 
+test('three aligned enemies remain distinct when Burst pins them against any wall', () => {
+  for (const axis of ['x', 'z']) {
+    for (const side of [-1, 1]) {
+      const edge = axis === 'x' ? arena.halfWidth : arena.halfDepth;
+      const p = { x: 0, z: 0, [axis]: side * (edge - 4) };
+      const enemies = [1, 2, 3].map(offset => ({
+        ...createSwordsman(0, 0, 0), [axis]: p[axis] + side * offset,
+      }));
+      let run = castBurst({ ...createRun(), enemies }, p);
+      for (let step = 0; step < 6; step++) run = advanceEncounter(run, p, 0.04);
+      for (const enemy of run.enemies) {
+        assert.ok(Math.abs(enemy[axis]) <= edge - duel.bodyClearance / 2);
+        for (const other of run.enemies) {
+          if (enemy === other) continue;
+          assert.ok(Math.hypot(enemy.x - other.x, enemy.z - other.z) > duel.bodyClearance - 0.005);
+        }
+      }
+    }
+  }
+});
+
 test('knockback stops at walls and cooldown ends after three seconds of active play', () => {
   const nearWall = { x: 0, z: 7 };
   const run = { ...createRun(), enemies: [createSwordsman(0, 9, Math.PI)] };
