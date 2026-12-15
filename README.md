@@ -4,6 +4,18 @@ Magic Hand is a playable low-poly, first-person fantasy arena survival prototype
 
 **Review 2** — Start with the [account-enabled demo and project record](REVIEW-2.md). Use Flask on port 4175 for the saved-result workflow. The Node server below runs the guest game only.
 
+## Current local playtest
+
+Use the `progress` branch and restart the local server before opening the arena. The new field and sound files need the updated server routes. No account is required for guest play.
+
+1. Open **Mouse sensitivity and effects** to tune look speed or reduce flashes. The original 100% speed remains the default.
+2. Enable the webcam and watch the fingertip circle change from cyan to gold. A coral circle marks where to resume after brief tracking loss.
+3. Draw a rune and close your fist. The plus sign marks the next storage slot. The gold border shows which slot Space will cast.
+4. Try the live previews. Blink shows its landing ring, Heal shows recoverable HP and Lightning Bolt estimates the number of targets. Hold a fist to see the Burst radius and target count.
+5. Between waves, follow the coin arrow for pickups. Amber octagons show where enemies will appear when you press N.
+
+The [test notes](TESTING.md) distinguish automated checks from pending webcam, WebGL and balance trials.
+
 ## Prototype controls
 
 | Input | Action |
