@@ -48,6 +48,19 @@ test('orb sweep hits once, respects Leap and shares the single Barrier charge', 
   assert.equal(advanceEncounter(castBarrier(pair), origin, 0.99).health, 80);
 });
 
+test('orb contact follows both moving bodies and the height at their intersection', () => {
+  const run = { ...createRun(), orbs: [{ position: { x: 0, z: 0 }, x: 0, z: 1 }] };
+  const step = (a, b) => advanceEncounter(run, b, 0.05, a);
+  // Moving away at the same speed cannot create a collision.
+  assert.equal(step({ x: 0, z: 0.6 }, { x: 0, z: 0.9 }).health, 100);
+  // The player reaches a point the orb has already passed.
+  assert.equal(step({ x: 0.8, z: -0.4 }, { x: 0.35, z: -0.4 }).health, 100);
+  // Rising above the orb after contact does not retroactively dodge it.
+  assert.equal(step({ ...origin, height: 1.3 }, { ...origin, height: 1.55 }).health, 80);
+  // Descending after the orb passes safely clears the shot.
+  assert.equal(step({ x: 0, z: -0.5, height: 1.6 }, { x: 0, z: -0.5, height: 1.4 }).health, 100);
+});
+
 test('defeating the last mage clears incoming orbs and leaves two collectible coins', () => {
   const fired = fire();
   const cleared = defeatEnemy(fired, fired.enemies[0]);

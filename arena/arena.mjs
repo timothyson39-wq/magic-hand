@@ -796,11 +796,12 @@ async function start() {
 
     function simulateStep(seconds) {
       lightning.update(seconds);
+      const startPosition = position;
       const moved = advancePlayer(position, movementInput(), seconds);
       const clear = moveAroundEnemies(position, moved, run.enemies);
       position = { ...moved, x: clear.x, z: clear.z };
       run = recordCombatTime(run, seconds);
-      run = advanceEncounter(run, position, seconds);
+      run = advanceEncounter(run, position, seconds, startPosition);
       if (noticeLeft > 0) {
         noticeLeft -= seconds;
         if (noticeLeft <= 0) notifyRune('');

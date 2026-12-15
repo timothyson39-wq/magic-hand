@@ -137,23 +137,43 @@ function spreadEnemies(enemies, player) {
   }
 }
 
-// Sweep each horizontal orb along its locked aim to avoid tunneling at low FPS.
-function advanceOrbs(orbs, player, seconds, hits) {
-  const flying = [];
+// Intersect the orb and player paths in relative space, including vertical clearance.
+function orbContact(orb, start, end, travel) {
   const radius = arena.playerRadius + battleMage.orbRadius;
+  const x = start.x - orb.position.x;
+  const z = start.z - orb.position.z;
+  const dx = end.x - start.x - travel * orb.x;
+  const dz = end.z - start.z - travel * orb.z;
+  const a = dx * dx + dz * dz;
+  const b = x * dx + z * dz;
+  const c = x * x + z * z - radius * radius;
+  let enter = 0, leave = 1;
+  if (a < 1e-12) {
+    if (c > 0) return null;
+  } else {
+    const discriminant = b * b - a * c;
+    if (discriminant < 0) return null;
+    const root = Math.sqrt(discriminant);
+    enter = Math.max(enter, (-b - root) / a);
+    leave = Math.min(leave, (-b + root) / a);
+  }
+  const height = start.height ?? 0;
+  const rise = (end.height ?? 0) - height;
+  const gap = battleMage.orbHeight + battleMage.orbRadius - height;
+  if (rise > 0) leave = Math.min(leave, gap / rise);
+  else if (rise < 0) enter = Math.max(enter, gap / rise);
+  else if (gap < 0) return null;
+  return enter <= leave ? enter : null;
+}
+
+function advanceOrbs(orbs, start, player, seconds, hits) {
+  const flying = [];
   for (const orb of orbs) {
-    const dx = player.x - orb.position.x;
-    const dz = player.z - orb.position.z;
-    const along = dx * orb.x + dz * orb.z;
-    const across = dx * orb.z - dz * orb.x;
     const travel = battleMage.orbSpeed * seconds;
-    const lowEnough = (player.height ?? 0) <= battleMage.orbHeight + battleMage.orbRadius;
-    if (lowEnough && Math.abs(across) <= radius) {
-      const half = Math.sqrt(radius * radius - across * across);
-      if (along + half >= 0 && along - half <= travel) {
-        hits.push({ time: Math.max(0, along - half) / battleMage.orbSpeed, damage: battleMage.damage });
-        continue;
-      }
+    const contact = orbContact(orb, start, player, travel);
+    if (contact !== null) {
+      hits.push({ time: contact * seconds, damage: battleMage.damage });
+      continue;
     }
     const x = orb.position.x + travel * orb.x;
     const z = orb.position.z + travel * orb.z;
@@ -184,10 +204,10 @@ export function attackWarnings(run, player, yaw) {
   });
 }
 
-export function advanceEncounter(run, player, seconds) {
+export function advanceEncounter(run, player, seconds, start = player) {
   if (!run.health) return run;
   const hits = [];
-  const orbs = advanceOrbs(run.orbs, player, seconds, hits);
+  const orbs = advanceOrbs(run.orbs, start, player, seconds, hits);
   const pace = enemyPace(run.wave);
   const enemies = run.enemies.map(enemy => advanceEnemy(enemy, player, seconds, hits, orbs, pace));
   spreadEnemies(enemies, player);
