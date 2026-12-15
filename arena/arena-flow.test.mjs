@@ -76,7 +76,14 @@ test('arena boots, shows an incoming attack, pauses on blur and restarts a guest
   assert.equal(get('#slots').childElementCount, 5);
   get('#enter').click();
   assert.equal(get('#entry').hidden, true);
-  for (let i = 0; i < 64; i++) frame();
+  const press = code => win.dispatchEvent(Object.assign(new Event('keydown'), { code }));
+  press('Digit4');
+  press('Space');
+  frame();
+  assert.equal(get('#rune').textContent, 'Slot 4 is empty');
+  assert.equal(get('#rune').hidden, false);
+  for (let i = 0; i < 63; i++) frame();
+  assert.equal(get('#rune').hidden, true);
   assert.equal(get('#warnings').children[0].hidden, false);
   win.dispatchEvent(new Event('blur'));
   assert.equal(get('#entry').hidden, false);

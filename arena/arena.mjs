@@ -129,6 +129,12 @@ let handVisible = false;
 let detectGesture = createLabDetector();
 let runePhase;
 let runeNotice = '';
+let noticeLeft = 0;
+const noticeSeconds = 2;
+function notifyRune(message) {
+  runeNotice = message;
+  noticeLeft = message ? noticeSeconds : 0;
+}
 const handCamera = createHandCamera(handPreview, {
   shouldTrack: isPlaying,
   onStatus(state, message) {
@@ -160,10 +166,10 @@ const handCamera = createHandCamera(handPreview, {
       const index = run.slots.indexOf(null);
       run = storeSpell(run, gesture.spell);
       if (index >= 0) sound.play('stored');
-      runeNotice = index < 0 ? 'All five slots full' : gesture.spell + ' stored in slot ' + (index + 1);
+      notifyRune(index < 0 ? gesture.spell + ' recognized · slots full' : gesture.spell + ' stored in slot ' + (index + 1));
       updateSlots();
     } else if (gesture.result) {
-      runeNotice = gesture.result === 'canceled' ? 'Rune canceled' : 'Rune not recognized';
+      notifyRune(gesture.result === 'canceled' ? 'Rune canceled' : 'Rune not recognized');
     }
   },
 });
@@ -230,6 +236,10 @@ function fireStoredSpell() {
   if (!isPlaying() || runePhase) return;
   const selected = run.selected;
   const spell = run.slots[selected];
+  if (!spell) return notifyRune('Slot ' + (selected + 1) + ' is empty');
+  if (run.phase === 'prepare' && (spell === 'Lightning Bolt' || spell === 'Fireball')) {
+    return notifyRune(spell + ' kept · Press N to start combat');
+  }
   releaseSelectedSpell();
   if (spell && !run.slots[selected]) sound.play(spell === 'Heal' ? 'heal' : 'cast');
 }
@@ -237,7 +247,7 @@ function fireStoredSpell() {
 function releaseSelectedSpell() {
   if (run.slots[run.selected] === 'Leap') {
     const next = castLeap(run, position, movementInput());
-    runeNotice = next.run === run ? 'Airborne · Leap kept' : 'Leap cast';
+    notifyRune(next.run === run ? 'Airborne · Leap kept' : 'Leap cast');
     run = next.run;
     position = next.position;
     updateSlots();
@@ -245,7 +255,7 @@ function releaseSelectedSpell() {
   }
   if (run.slots[run.selected] === 'Haste') {
     const next = spendSelectedSpell(run);
-    runeNotice = next === run ? 'Already fast · Haste kept' : 'Haste cast';
+    notifyRune(next === run ? 'Already fast · Haste kept' : 'Haste cast');
     run = next;
     updateSlots();
     return;
@@ -253,13 +263,13 @@ function releaseSelectedSpell() {
   if (run.slots[run.selected] === 'Blink') {
     const next = castBlink(run, position, rotation.yaw);
     if (next.run === run) {
-      runeNotice = 'Path blocked · Blink kept';
+      notifyRune('Path blocked · Blink kept');
       return;
     }
     run = next.run;
     position = next.position;
     updateSlots();
-    runeNotice = 'Blink cast';
+    notifyRune('Blink cast');
     blinkFlash.animate([{ opacity: 1 }, { opacity: 0 }], 240);
     if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       canvas.animate([{ transform: 'scale(1.07)' }, { transform: 'scale(1)' }],
@@ -270,7 +280,7 @@ function releaseSelectedSpell() {
   if (run.slots[run.selected] === 'Heal') {
     const before = run.health;
     run = spendSelectedSpell(run);
-    runeNotice = run.health === before ? 'Full health · Heal kept' : 'Heal +' + (run.health - before) + ' HP';
+    notifyRune(run.health === before ? 'Full health · Heal kept' : 'Heal +' + (run.health - before) + ' HP');
     health.textContent = 'Health ' + run.health + ' / ' + duel.health;
     updateSlots();
     return;
@@ -278,22 +288,20 @@ function releaseSelectedSpell() {
   if (run.phase !== 'combat') return;
   if (run.slots[run.selected] === 'Lightning Bolt') {
     const strike = castLightning(run, position, rotation);
-    impacts.show(spellImpacts(run, strike.run), 'bolt');
+    const hits = spellImpacts(run, strike.run);
+    impacts.show(hits, 'bolt');
     run = strike.run;
     lightning.flash(position, rotation, strike.end);
-    runeNotice = strike.hit ? 'Lightning Bolt · 50 damage' : 'Lightning Bolt missed';
+    notifyRune(hits.length ? 'Lightning Bolt · ' + hits[0].lost + ' damage' : 'Lightning Bolt missed');
     updateSlots();
     updateRunHud();
     return;
   }
   const next = castFireball(run, position, rotation);
-  if (next === run) {
-    runeNotice = 'Slot ' + (run.selected + 1) + ' is empty';
-    return;
-  }
+  if (next === run) return;
   run = next;
   updateSlots();
-  runeNotice = 'Fireball cast';
+  notifyRune('Fireball cast');
 }
 
 function updateRunHud() {
@@ -638,7 +646,7 @@ async function requestPointerLock() {
     saveState = 'idle';
     run = createRun();
     updateSlots();
-    runeNotice = '';
+    notifyRune('');
     pendingRun = undefined;
     runId = undefined;
     saveStatus.hidden = true;
@@ -737,7 +745,7 @@ async function start() {
       if (!isPlaying() || event.ctrlKey || !event.deltaY) return;
       event.preventDefault();
       run = cycleSlot(run, event.deltaY);
-      runeNotice = '';
+      notifyRune('');
       updateSlots();
     }, { passive: false });
     window.addEventListener('keydown', event => {
@@ -753,7 +761,7 @@ async function start() {
           if (action === 'cast') fireStoredSpell();
           else if (typeof action === 'number') {
             run = { ...run, selected: action };
-            runeNotice = '';
+            notifyRune('');
             updateSlots();
           }
           return;
@@ -766,6 +774,7 @@ async function start() {
       if (isPlaying() && event.code === 'KeyN' && !event.repeat && run.phase === 'prepare') {
         event.preventDefault();
         run = startNextWave(run, position);
+        notifyRune('');
         updateRunHud();
         return;
       }
@@ -799,7 +808,10 @@ async function start() {
         const beforeStep = run;
         run = recordCombatTime(run, seconds);
         run = advanceEncounter(run, position, seconds);
-        updateBarrierHud();
+        if (noticeLeft > 0) {
+          noticeLeft -= seconds;
+          if (noticeLeft <= 0) notifyRune('');
+        }
         if (run.health !== previousHealth) health.textContent = 'Health ' + run.health + ' / ' + duel.health;
         if (!run.health) {
           lightning.clear();
@@ -810,7 +822,7 @@ async function start() {
           run = advanceFireballs(run, seconds);
           impacts.show(spellImpacts(before, run), 'fire');
           if (!run.fireballs.length && runeNotice === 'Fireball cast') {
-            runeNotice = run.volleyHit ? 'Fireball hit' : 'Fireball missed';
+            notifyRune(run.volleyHit ? 'Fireball hit' : 'Fireball missed');
           }
         }
         if (run.chains.length) {
@@ -820,6 +832,7 @@ async function start() {
           for (const { source, target } of result.arcs) lightning.jump(source, target);
         }
         if (run.health) run = collectCoins(run, position);
+        updateBarrierHud();
         renderWarnings(seconds, run.health < previousHealth);
         impacts.update(seconds);
         if (soundButton.getAttribute('aria-pressed') === 'true') {
