@@ -37,7 +37,7 @@ Combat and spell casting run in real time. Slow motion is available as a develop
 | Fireball | Rune · stored offense | Multiple projectiles can fly independently. Each deals 100 damage to the first enemy in its path. Swordsmen start at 100 HP and show a health bar when damaged. |
 | Lightning Bolt | Rune · stored offense | Z rune. Instant first hit, then jumps every 0.12 seconds to the nearest unhit enemy within 4 meters of the previous target. Up to four targets take 50 damage each. A miss spends the selected copy. No cooldown. |
 | Heal | Rune · stored healing | V rune. Restores 25 HP up to 100, retaining the spell at full health. During testing, usable in combat and preparation without a cooldown or per-wave limit. |
-| Blink | Rune · stored movement | Prototype rightward line. Teleport up to 5 meters along the horizontal facing direction, through enemies to a clear landing inside the arena. No cooldown. Keep the spell if blocked. |
+| Blink | Rune · stored movement | Inverted V (∧) with the rightward line retained as an alternate. Teleport up to 5 meters along the horizontal facing direction, through enemies to a clear landing inside the arena. No cooldown. Keep the spell if blocked. |
 | Haste | Rune · stored movement | Prototype &gt; rune. Move 65% faster for 5 seconds, including preparation. Additional copies stay stored while active. |
 | Leap | Rune · stored movement | Prototype upward line. Launch from the ground to 2.2 meters. The player can clear a swing above 1.4 meters. After a normal jump, Leap resets vertical speed to add 2.2 meters from the cast height. Only one Leap is allowed per flight. |
 

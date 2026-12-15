@@ -51,7 +51,7 @@ To fight back, draw the L-shaped **Fireball** rune as in the Gesture Lab. Each L
 
 For **Heal**, draw a V from top left to bottom center to top right in the preview, then close your fist. Select the green Heal slot and press E or left-click to restore up to 25 HP. Heal works during combat and preparation with no cooldown or per-wave limit. At 100 HP the spell stays stored.
 
-For **Blink**, draw a straight line from left to right across at least a fifth of the preview and close your fist. Select the blue slot and press E or left-click. You teleport up to 5 meters forward, even through enemies, stopping at the farthest clear spot before a wall. A blocked cast keeps the spell. You can practice between waves and cast consecutive copies without a cooldown.
+For **Blink**, draw an upside-down V (∧) up-right then down-right and close your fist. The previous rightward line also works. Select the blue slot and press E or left-click. You teleport up to 5 meters forward, even through enemies, stopping at the farthest clear spot before a wall. A blocked cast keeps the spell. You can practice between waves and cast consecutive copies without a cooldown.
 
 For **Lightning Bolt**, draw a Z in one stroke in the mirrored preview. Move right, diagonally down-left, then right. Close your fist to store it. Select the yellow Bolt slot, aim and press E or left-click during combat. The first strike is instant. Every 0.12 seconds the bolt jumps to the nearest unhit enemy within 4 meters of the last target, up to four targets total. Each takes 50 damage. Damaged swordsmen show a red bar above their heads. A miss spends the spell. You can fire another stored copy immediately.
 

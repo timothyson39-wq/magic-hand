@@ -2,6 +2,10 @@
 
 **December 15, 2026.** The [account-enabled Review 2 build](REVIEW-2.md) passed 56 gameplay and gesture checks, 2 wave design comparisons, 9 backend checks and 1 simulated round through sign-out. The earlier guest prototype passed 26 separate checks. Formal recognition and performance trials are planned. The thresholds below are proposed targets.
 
+## Owner combat playtest and rune changes
+
+The owner reported good Haste recognition and successful Lightning chains, Barrier blocks against mage orbs and jumps over knight slams. Leap recognition and horizontal Blink were difficult. Synthetic checks now cover shorter slanted Leap strokes, closing dips and sharp or rounded inverted V shapes for Blink. Pending webcam check — alternate ↑, ∧ and V, then try Space followed by E with Leap selected.
+
 ## Camera and spell guidance
 
 Entering without a webcam shows how to reach the camera control with Esc. Permission and loading states have separate messages. While drawing, the rune instructions take priority over idle palm prompts. The simulated guest flow verifies the camera-off hint, hidden video and pause cleanup without requesting permission. Check the loading and drawing transitions on a real device.
@@ -167,7 +171,7 @@ Synthetic checks in [lightning.test.mjs](arena/lightning.test.mjs) exercise Z re
 
 **Passed in owner playtesting.** The owner found the 5-meter distance appropriate, reported no issues with accidental triggers and rated rightward-line recognition acceptable. Recognition accuracy was not measured.
 
-Automated tests cover a rightward line, drift and reversed strokes, consecutive casts, wall angles and crowded landings. Manual checks still unconfirmed include passing through a swordsman, stopping at a wall and retaining the spell when fully blocked.
+Automated tests cover an inverted V, a rightward line, drift and reversed strokes, consecutive casts, wall angles and crowded landings. Manual checks still unconfirmed include passing through a swordsman, stopping at a wall and retaining the spell when fully blocked.
 
 ## Simultaneous Fireballs and Burst feedback
 

@@ -203,15 +203,18 @@ function matchesHaste(stroke, distances) {
   return false;
 }
 
-function matchesLeap(stroke, length) {
+function matchesLeap(stroke, distances) {
   const start = stroke[0];
-  const end = stroke.at(-1);
+  // A small downward hook can occur as the index finger curls into a fist.
+  const peak = stroke.reduce((best, p, i) => p.y < stroke[best].y ? i : best, 0);
+  const end = stroke[peak];
   const rise = start.y - end.y;
-  if (rise < 0.18 || rise < length * 0.82) return false;
+  if (rise < 0.14 || rise < distances[peak] * 0.73) return false;
+  if (distances.at(-1) - distances[peak] > rise * 0.26) return false;
   const slope = (end.x - start.x) / rise;
-  if (Math.abs(slope) > 0.28) return false;
-  return stroke.every(point =>
-    Math.abs(point.x - start.x - slope * (start.y - point.y)) <= rise * 0.14);
+  if (Math.abs(slope) > 0.46) return false;
+  return stroke.every((point, i) => i > peak ||
+    Math.abs(point.x - start.x - slope * (start.y - point.y)) <= rise * 0.21);
 }
 
 function matchesBlink(stroke, length) {
@@ -286,7 +289,9 @@ function matchStroke(stroke) {
   if (matchesHaste(stroke, distances)) return 'Haste';
   if (matchesHeal(stroke, distances)) return 'Heal';
   const totalLength = distances.at(-1);
-  if (matchesLeap(stroke, totalLength)) return 'Leap';
+  if (matchesLeap(stroke, distances)) return 'Leap';
+  // Reflect a peaked stroke to reuse Heal's rounded-turn and leg checks.
+  if (end.x - start.x >= 0.1 && matchesHeal(stroke.map(p => ({ x: p.x, y: -p.y })), distances)) return 'Blink';
   if (stroke.length < 5) return matchesBlink(stroke, totalLength) ? 'Blink' : null;
   for (let index = 1; index < stroke.length - 1; index++) {
     const corner = stroke[index];

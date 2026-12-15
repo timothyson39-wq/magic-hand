@@ -202,6 +202,27 @@ test('a tilted L with a small upward flick remains Fireball', () => {
   assert.equal(detect('fist', 660).spell, 'Fireball');
 });
 
+test('Blink accepts an inverted V with a sharp or rounded peak and stays distinct from Heal', () => {
+  for (const path of [
+    [[0.2, 0.5], [0.3, 0.35], [0.4, 0.2], [0.5, 0.35], [0.6, 0.5]],
+    [[0.25, 0.6], [0.32, 0.48], [0.4, 0.34], [0.44, 0.33], [0.5, 0.4], [0.56, 0.55]],
+  ]) {
+    const result = finishDensePath(path);
+    assert.equal(result.spell, 'Blink');
+    assert.equal(result.barrier.cast, false);
+    assert.equal(finishDensePath(path.map(([x, y]) => [x, 1 - y])).spell, 'Heal');
+  }
+});
+
+test('Leap accepts shorter, tilted and curved upward strokes with a closing dip', () => {
+  for (const path of [
+    [[0.5, 0.61], [0.48, 0.55], [0.46, 0.51], [0.44, 0.46]],
+    [[0.4, 0.7], [0.44, 0.6], [0.48, 0.52], [0.5, 0.41], [0.49, 0.46]],
+    [[0.5, 0.6], [0.46, 0.51], [0.45, 0.43], [0.5, 0.32]],
+  ]) assert.equal(finishDensePath(path).spell, 'Leap');
+  assert.equal(finishDensePath([[0.5, 0.7], [0.5, 0.5], [0.5, 0.4], [0.5, 0.6]]).spell, null);
+});
+
 test('a deliberate rightward stroke stores Blink without casting Barrier or Burst', () => {
   for (const path of [
     [[0.2, 0.4], [0.3, 0.4], [0.4, 0.4], [0.5, 0.4]],
@@ -228,7 +249,7 @@ test('short drift, reversed and backtracking lines do not store Blink', () => {
 test('rejects a diagonal and a backtracking scribble', () => {
   const invalidPaths = [
     [[0.4, 0.2], [0.41, 0.35], [0.4, 0.5], [0.41, 0.35], [0.4, 0.2]],
-    [[0.2, 0.5], [0.3, 0.35], [0.4, 0.2], [0.5, 0.35], [0.6, 0.5]],
+    [[0.6, 0.5], [0.5, 0.35], [0.4, 0.2], [0.3, 0.35], [0.2, 0.5]],
     [[0.2, 0.2], [0.25, 0.25], [0.3, 0.3], [0.35, 0.35], [0.4, 0.4]],
     [[0.2, 0.2], [0.2, 0.4], [0.2, 0.25], [0.2, 0.45], [0.33, 0.45], [0.22, 0.45], [0.4, 0.45]],
   ];
