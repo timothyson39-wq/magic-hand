@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { castLightning, castFireball } from './fireball.mjs';
+import { advanceLightning, advanceFireballs, castLightning, castFireball } from './fireball.mjs';
+import { advanceEncounter, createSwordsman } from './swordsman.mjs';
 import { createRun, cycleSlot, storeSpell } from './survival.mjs';
 import { createLabDetector } from '../lab/gesture.mjs';
 
@@ -29,9 +30,10 @@ test('quick and rounded Z strokes store Lightning Bolt without firing instant sp
     assert.equal(result.barrier.cast, false);
     assert.ok(!result.burst);
     const cast = castLightning(storeSpell(createRun(), result.spell), player, aim);
-    assert.equal(cast.run.phase, 'prepare');
+    assert.equal(cast.run.phase, 'combat');
+    assert.equal(cast.run.enemies[0].health, 50);
     assert.equal(cast.run.slots[0], null);
-    assert.equal(cast.run.coins.length, 1);
+    assert.equal(cast.run.coins.length, 0);
     assert.equal(cast.run.score, 0);
   }
 });
@@ -45,17 +47,18 @@ test('mirrored, incomplete and tiny Z strokes do not give Lightning Bolt', () =>
 });
 
 test('a bolt instantly hits only the nearest target and permits a second cast immediately', () => {
-  const near = { x: 0, z: -2 };
-  const far = { x: 0, z: 9 };
+  const near = createSwordsman(0, -2, 0);
+  const far = createSwordsman(0, 9, 0);
   const run = load(load({ ...createRun(), enemies: [far, near] }));
   const first = castLightning(run, player, aim);
   assert.equal(first.hit, near);
-  assert.deepEqual(first.run.enemies, [far]);
+  assert.deepEqual(first.run.enemies, [far, { ...near, health: 50 }]);
   assert.equal(first.run.slots[1], 'Lightning Bolt');
   assert.equal(castLightning(first.run, player, aim).run, first.run);
   const second = castLightning(cycleSlot(first.run, 1), player, aim);
-  assert.equal(second.hit, far);
-  assert.equal(second.run.defeated, 2);
+  assert.equal(second.hit.id, near.id);
+  assert.equal(second.run.defeated, 1);
+  assert.deepEqual(advanceLightning(second.run, 1).run.enemies, [far]);
 });
 
 test('horizontal and vertical misses consume a copy and stop at the wall or floor', () => {
@@ -72,10 +75,53 @@ test('horizontal and vertical misses consume a copy and stop at the wall or floo
 
 test('final hit clears flying Fireballs and preparation protects stored bolts', () => {
   const run = load(load(storeSpell(createRun(), 'Fireball')));
+  run.enemies[0].health = 50;
   const shot = castFireball(run, player, aim);
   assert.equal(shot.fireballs.length, 1);
   const cleared = castLightning(cycleSlot(shot, 1), player, aim).run;
   assert.deepEqual(cleared.fireballs, []);
   const ready = cycleSlot(cleared, 1);
   assert.equal(castLightning(ready, player, aim).run, ready);
+});
+
+test('chains jump every 120 ms to the nearest unhit enemy, up to four including the first', () => {
+  const enemies = [0, 6, 2, 10, 8].map(x => createSwordsman(x, 0, 0));
+  const cast = castLightning(load({ ...createRun(), enemies }), player, aim);
+  const early = advanceLightning(cast.run, 0.11);
+  assert.equal(early.arcs.length, 0);
+  const first = advanceLightning(early.run, 0.01);
+  assert.equal(first.arcs[0].target.x, 2);
+  const rest = advanceLightning(first.run, 0.24);
+  assert.deepEqual(rest.arcs.map(a => a.target.x), [6, 8]);
+  assert.deepEqual(rest.run.enemies.map(e => e.health), [50, 50, 50, 100, 50]);
+  assert.equal(rest.run.chains.length, 0);
+  assert.equal(rest.run.coins.length, 0);
+});
+
+test('two overlapping casts can clear four moving enemies and drop exactly four coins', () => {
+  const enemies = [0, 2, 4, 6].map(x => createSwordsman(x, 0, 0));
+  const first = castLightning(load(load({ ...createRun(), enemies })), player, aim);
+  let run = castLightning(cycleSlot(first.run, 1), player, aim).run;
+  assert.equal(run.coins.length, 1);
+  for (let i = 0; i < 10; i++) {
+    run = advanceEncounter(run, player, 0.04);
+    run = advanceLightning(run, 0.04).run;
+  }
+  assert.equal(run.phase, 'prepare');
+  assert.equal(run.defeated, 4);
+  assert.equal(run.coins.length, 4);
+  assert.equal(run.score, 0);
+  assert.equal(run.chains.length, 0);
+});
+
+test('a target beyond four meters breaks the chain and Fireball can finish the damaged enemy', () => {
+  const enemies = [0, 4.01].map(x => createSwordsman(x, 0, 0));
+  const run = storeSpell(load({ ...createRun(), enemies }), 'Fireball');
+  const cast = castLightning(run, player, aim);
+  const result = advanceLightning(cast.run, 0.12);
+  assert.equal(result.arcs.length, 0);
+  const shot = castFireball(cycleSlot(result.run, 1), player, aim);
+  const after = advanceFireballs(shot, 0.5);
+  assert.deepEqual(after.enemies, [enemies[1]]);
+  assert.equal(after.coins.length, 1);
 });

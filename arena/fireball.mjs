@@ -1,9 +1,11 @@
 import { arena } from './movement.mjs';
-import { defeatSwordsman, spendSelectedSpell } from './survival.mjs';
+import { damageSwordsman, spendSelectedSpell } from './survival.mjs';
 
 const radius = 0.16;
 const speed = 12;
 const lifetime = 1.5;
+const fireballDamage = 100;
+const bolt = Object.freeze({ damage: 50, range: 4, targets: 4, delay: 0.12 });
 const axes = ['x', 'y', 'z'];
 
 export function castFireball(run, position, aim) {
@@ -21,8 +23,8 @@ export function advanceFireballs(run, seconds) {
     if (projectile) flying.push(projectile);
     if (hit) {
       // Remove the target before resolving the next shot, even in the same frame.
-      run = defeatSwordsman(run, hit);
-      if (run.phase === 'prepare') return { ...run, fireballs: [] };
+      run = damageSwordsman(run, hit, fireballDamage);
+      if (run.phase === 'prepare') return run;
     }
   }
   return { ...run, fireballs: flying };
@@ -91,9 +93,46 @@ export function castLightning(run, position, aim) {
   const end = pointAt(range);
   const { hit, nearest } = firstImpact(origin, end, run.enemies, 0);
   let next = spendSelectedSpell(run);
-  if (hit) next = defeatSwordsman(next, hit);
-  if (next.phase === 'prepare') next = { ...next, fireballs: [] };
+  if (hit) {
+    next = damageSwordsman(next, hit, bolt.damage);
+    const chain = { visited: [hit.id], source: hit, remaining: bolt.delay };
+    if (next.enemies.some(enemy => enemy.id !== hit.id)) {
+      next = { ...next, chains: [...next.chains, chain] };
+    }
+  }
   return { run: next, hit, end: hit ? pointAt(range * nearest) : end };
+}
+
+export function advanceLightning(run, seconds) {
+  const arcs = [];
+  const pending = [];
+  for (const chain of run.chains) {
+    let { source, visited } = chain;
+    let remaining = chain.remaining - seconds;
+    while (remaining <= 1e-9 && visited.length < bolt.targets) {
+      // Follow moving enemies by ID. A lethal strike can still jump from its impact point.
+      source = run.enemies.find(enemy => enemy.id === source.id) ?? source;
+      let target;
+      let nearest = Infinity;
+      for (const enemy of run.enemies) {
+        if (visited.includes(enemy.id)) continue;
+        const distance = Math.hypot(source.x - enemy.x, source.z - enemy.z);
+        if (distance <= bolt.range && distance < nearest) {
+          nearest = distance;
+          target = enemy;
+        }
+      }
+      if (!target) break;
+      arcs.push({ source, target });
+      run = damageSwordsman(run, target, bolt.damage);
+      if (run.phase === 'prepare') return { run, arcs };
+      visited = [...visited, target.id];
+      source = target;
+      remaining += bolt.delay;
+    }
+    if (remaining > 1e-9 && visited.length < bolt.targets) pending.push({ source, visited, remaining });
+  }
+  return { run: { ...run, chains: pending }, arcs };
 }
 
 export function advanceFireball(projectile, enemies, seconds) {

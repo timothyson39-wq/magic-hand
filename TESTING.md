@@ -2,6 +2,10 @@
 
 **December 15, 2026.** The [account-enabled Review 2 build](REVIEW-2.md) passed 56 gameplay and gesture checks, 2 wave design comparisons, 9 backend checks and 1 simulated round through sign-out. The earlier guest prototype passed 26 separate checks. Formal recognition and performance trials are planned. The thresholds below are proposed targets.
 
+## Chain lightning and enemy health
+
+Automated checks cover 50 damage per target, a 4-meter jump limit, four targets per bolt, overlapping casts, Fireball finishing a wounded enemy and one coin per defeat. Pending visual check — in wave 2, let both enemies approach within 4 meters of each other. Cast one Z and look for a blue arc and two half-full red bars. Cast again while they remain grouped. Confirm both bars disappear, two coins drop and the next wave starts with no bars.
+
 ## Lightning Bolt playtest
 
 Synthetic checks in [lightning.test.mjs](arena/lightning.test.mjs) exercise Z recognition, nearest-target selection, misses, consecutive casts and clearing active projectiles on the last hit. Pending webcam and visual check — alternate Z with L, V and a rightward line. Confirm the yellow Bolt slot, blue-white branches and hit or miss notice. Try aiming through two enemies and firing two copies in succession.

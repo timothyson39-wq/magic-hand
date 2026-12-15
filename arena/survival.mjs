@@ -11,7 +11,7 @@ export function createRun() {
     wave: 1, phase: 'combat', score: 0, defeated: 0, health: duel.health,
     barrierLeft: 0, burstLeft: 0, enemies: [createSwordsman(0, 3.5, Math.PI)], combatMs: 0, coins: [],
     slots: Array(slotCount).fill(null), selected: 0,
-    fireballs: [], burst: null,
+    fireballs: [], chains: [], burst: null,
   };
 }
 
@@ -58,6 +58,13 @@ export function recordCombatTime(run, seconds) {
   return { ...run, combatMs: run.combatMs + seconds * 1000 };
 }
 
+export function damageSwordsman(run, enemy, damage) {
+  if (damage >= enemy.health) return defeatSwordsman(run, enemy);
+  const enemies = run.enemies.map(target => target === enemy
+    ? { ...target, health: target.health - damage } : target);
+  return { ...run, enemies };
+}
+
 export function defeatSwordsman(run, enemy) {
   if (!run.enemies.includes(enemy)) return run;
   const enemies = run.enemies.filter(other => other !== enemy);
@@ -65,6 +72,7 @@ export function defeatSwordsman(run, enemy) {
   const coin = { id: defeated, wave: run.wave, x: enemy.x, z: enemy.z };
   return {
     ...run, enemies, phase: enemies.length ? 'combat' : 'prepare',
+    ...(enemies.length ? {} : { fireballs: [], chains: [] }),
     defeated, coins: [...run.coins, coin],
   };
 }

@@ -2,6 +2,7 @@ import { arena } from './movement.mjs';
 
 export const duel = Object.freeze({
   health: 100,
+  enemyHealth: 100,
   damage: 25,
   speed: 2.25,
   approachDistance: 2,
@@ -31,7 +32,10 @@ export function keepPlayerClear(previous, proposed, enemy) {
 }
 
 export function createSwordsman(x, z, yaw) {
-  return { x, z, yaw, phase: 'approach', elapsed: 0, distanceWalked: 0, blocked: false };
+  return {
+    id: Symbol('swordsman'), health: duel.enemyHealth, x, z, yaw,
+    phase: 'approach', elapsed: 0, distanceWalked: 0, blocked: false,
+  };
 }
 
 export function castBarrier(run) {

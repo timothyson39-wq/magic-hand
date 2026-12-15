@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { advanceFireball, advanceFireballs, castFireball, releaseFireball } from './fireball.mjs';
 import { createLabDetector } from '../lab/gesture.mjs';
 import { createRun, cycleSlot, storeSpell } from './survival.mjs';
+import { createSwordsman } from './swordsman.mjs';
 const { enemies } = createRun();
 
 const player = { x: 0, z: -5 };
@@ -10,7 +11,7 @@ const aim = { yaw: 0, pitch: 0 };
 
 test('two stored Fireballs fly independently and defeat different enemies in one frame', () => {
   let run = storeSpell(storeSpell(createRun(), 'Fireball'), 'Fireball');
-  run.enemies = [{ x: 0, z: 1 }, { x: 6, z: -5 }];
+  run.enemies = [createSwordsman(0, 1, 0), createSwordsman(6, -5, 0)];
   run = castFireball(run, player, aim);
   assert.equal(castFireball(run, player, aim), run);
   run = advanceFireballs(run, 0.02);
@@ -29,7 +30,7 @@ test('two stored Fireballs fly independently and defeat different enemies in one
 
 test('overlapping shots never double-count a defeat, and leftover shots clear at wave end', () => {
   const shot = releaseFireball(true, player, aim);
-  let run = { ...createRun(), enemies: [{ x: 0, z: -2 }, { x: 0, z: 1 }], fireballs: [shot, shot, shot] };
+  let run = { ...createRun(), enemies: [createSwordsman(0, -2, 0), createSwordsman(0, 1, 0)], fireballs: [shot, shot, shot] };
   run = advanceFireballs(run, 0.25);
   assert.equal(run.coins.length, 1);
   assert.equal(run.fireballs.length, 2);

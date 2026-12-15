@@ -4,9 +4,9 @@ import { createSwordsmanModel } from './swordsman-model.mjs';
 import { createHandCamera } from '../hand-camera.mjs';
 import { classifyPose, createLabDetector } from '../gesture.mjs';
 import { createRuneTrail } from '../rune-trail.mjs';
-import { advanceFireballs, castFireball, castLightning } from './fireball.mjs';
+import { advanceFireballs, advanceLightning, castFireball, castLightning } from './fireball.mjs';
 import {
-  collectCoins, createRun, defeatSwordsman, recordCombatTime, startNextWave, maxSwordsmenPerWave,
+  collectCoins, createRun, recordCombatTime, startNextWave, maxSwordsmenPerWave,
   castBlink, cycleSlot, spellKey, spendSelectedSpell, storeSpell,
 } from './survival.mjs';
 import { arenaAccount, completedRun, saveCompletedRun } from './run-history.mjs';
@@ -199,7 +199,7 @@ function fireStoredSpell() {
     const strike = castLightning(run, position, rotation);
     run = strike.run;
     lightning.flash(position, rotation, strike.end);
-    runeNotice = strike.hit ? 'Lightning Bolt hit' : 'Lightning Bolt missed';
+    runeNotice = strike.hit ? 'Lightning Bolt · 50 damage' : 'Lightning Bolt missed';
     updateSlots();
     updateRunHud();
     return;
@@ -354,11 +354,10 @@ function createLightningView(babylon, scene) {
   const glow = material('lightning halo', '#379cff');
   const meshes = [];
   const duration = 0.23;
-  let remaining = 0;
+  glow.alpha = 0.35;
   function clear() {
-    for (const mesh of meshes) mesh.dispose();
+    for (const { mesh } of meshes) mesh.dispose();
     meshes.length = 0;
-    remaining = 0;
   }
   function arc(start, end, steps, radius) {
     const width = Math.min(0.32, V.Distance(start, end) * 0.055);
@@ -375,15 +374,13 @@ function createLightningView(babylon, scene) {
       }, scene);
       mesh.material = surface;
       mesh.isPickable = false;
-      meshes.push(mesh);
+      meshes.push({ mesh, remaining: duration });
     }
     return path;
   }
   return {
     clear,
     flash(player, { yaw, pitch }, end) {
-      clear();
-      remaining = duration;
       const target = new V(end.x, end.y, end.z);
       const eye = new V(player.x, arena.eyeHeight, player.z);
       const right = new V(Math.cos(yaw), 0, -Math.sin(yaw));
@@ -395,15 +392,25 @@ function createLightningView(babylon, scene) {
         const tip = path[i + 3].add(right.scale((i === 8 ? -1 : 1) * spread)).add(up.scale(spread * 0.4));
         arc(path[i], tip, 6, 0.007);
       }
-      core.alpha = 1;
-      glow.alpha = 0.35;
+    },
+    jump(source, target) {
+      const start = new V(source.x, 1.4, source.z);
+      const end = new V(target.x, 1.4, target.z);
+      const path = arc(start, end, 12, 0.028);
+      arc(path[4], path[8].add(new V(0, 0.4, 0)), 5, 0.012);
+      arc(path[7], path[10].subtract(new V(0, 0.32, 0)), 5, 0.009);
     },
     update(seconds) {
-      if (!remaining) return;
-      remaining = Math.max(0, remaining - seconds);
-      core.alpha = Math.min(1, 2 * remaining / duration);
-      glow.alpha = 0.35 * remaining / duration;
-      if (!remaining) clear();
+      for (let i = meshes.length - 1; i >= 0; i--) {
+        const part = meshes[i];
+        part.remaining -= seconds;
+        if (part.remaining <= 0) {
+          part.mesh.dispose();
+          meshes.splice(i, 1);
+        } else {
+          part.mesh.visibility = Math.min(1, 2 * part.remaining / duration);
+        }
+      }
     },
   };
 }
@@ -641,7 +648,7 @@ async function start() {
         if (run.health !== previousHealth) health.textContent = 'Health ' + run.health + ' / ' + duel.health;
         if (!run.health) {
           lightning.clear();
-          run = { ...run, fireballs: [] };
+          run = { ...run, fireballs: [], chains: [] };
           finishEncounter('Run ended at wave ' + run.wave + '. Final score: ' + run.score + '.');
         } else if (run.fireballs.length) {
           const before = run.defeated;
@@ -649,6 +656,11 @@ async function start() {
           if (!run.fireballs.length && runeNotice === 'Fireball cast') {
             runeNotice = run.defeated > before ? '' : 'Fireball missed';
           }
+        }
+        if (run.chains.length) {
+          const result = advanceLightning(run, seconds);
+          run = result.run;
+          for (const { source, target } of result.arcs) lightning.jump(source, target);
         }
         if (run.health) run = collectCoins(run, position);
         updateRunHud();

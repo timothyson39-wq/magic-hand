@@ -32,8 +32,8 @@ Combat and spell casting run in real time. Slow motion is available as a develop
 | --- | --- | --- |
 | Barrier | Open palm → fist · instant defense | Creates a protective shield around the player |
 | Arcane Burst | Fist → open palm · instant offense | Testing knockback only. Interrupts all enemy bodies overlapping a 3-meter radius, including those behind others, and pushes them up to 6 meters. Damage deferred. |
-| Fireball | Rune · stored offense | Multiple projectiles can fly independently. Each hits only the first enemy in its path. |
-| Lightning Bolt | Rune · stored offense | Z rune. Instantly strikes the first enemy along the crosshair during combat. A miss spends the selected copy. No cooldown. |
+| Fireball | Rune · stored offense | Multiple projectiles can fly independently. Each deals 100 damage to the first enemy in its path. Swordsmen start at 100 HP and show a health bar when damaged. |
+| Lightning Bolt | Rune · stored offense | Z rune. Instant first hit, then jumps every 0.12 seconds to the nearest unhit enemy within 4 meters of the previous target. Up to four targets take 50 damage each. A miss spends the selected copy. No cooldown. |
 | Heal | Rune · stored healing | V rune. Restores 25 HP up to 100, retaining the spell at full health. During testing, usable in combat and preparation without a cooldown or per-wave limit. |
 | Blink | Rune · stored movement | Prototype rightward line. Teleport up to 5 meters along the horizontal facing direction, through enemies to a clear landing inside the arena. No cooldown. Keep the spell if blocked. |
 | Haste | Rune · stored movement | Increases movement speed temporarily |

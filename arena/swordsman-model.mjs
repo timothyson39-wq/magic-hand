@@ -51,9 +51,23 @@ export function createSwordsmanModel(babylon, scene) {
     box('boot', 0.24, 0.23, 0.34, 0, -0.83, 0.04, leather, leg);
   }
 
+  // Keep the bar facing the camera independently of the character's attack yaw.
+  const bar = new babylon.Mesh('enemy health', scene);
+  bar.billboardMode = babylon.Mesh.BILLBOARDMODE_ALL;
+  const frame = material('health frame', '#211617');
+  const red = material('remaining health', '#ff6451');
+  red.emissiveColor = red.diffuseColor;
+  red.disableLighting = true;
+  box('health track', 1.04, 0.13, 0.016, 0, 0, 0, frame, bar);
+  const fill = box('health fill', 1, 0.085, 0.026, 0, 0, 0, red, bar);
+
   return (enemy, visible = true) => {
     root.setEnabled(visible);
+    bar.setEnabled(visible && enemy.health > 0 && enemy.health < duel.enemyHealth);
     if (!visible) return;
+    bar.position.set(enemy.x, 2.37, enemy.z);
+    fill.scaling.x = enemy.health / duel.enemyHealth;
+    fill.position.x = (fill.scaling.x - 1) / 2;
     root.position.set(enemy.x, 0, enemy.z);
     root.rotation.y = enemy.yaw;
     const flash = enemy.phase === 'knockback' ? 1 - enemy.elapsed / duel.burstDuration : 0;
