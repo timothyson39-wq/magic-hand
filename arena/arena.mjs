@@ -80,6 +80,17 @@ const movementKeys = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ShiftLeft', 'Shif
 const pressed = new Set();
 const releaseKeys = () => pressed.clear();
 const mouseLook = createMouseLook();
+const sensitivity = document.querySelector('#sensitivity');
+const sensitivityValue = document.querySelector('#sensitivity-value');
+function setLookSpeed(percent) {
+  const applied = mouseLook.setSensitivity(percent);
+  sensitivity.value = String(applied);
+  sensitivityValue.textContent = applied + '%';
+  sensitivity.setAttribute('aria-valuetext', applied + ' percent');
+}
+sensitivity.addEventListener('input', () => setLookSpeed(Number(sensitivity.value)));
+document.querySelector('#sensitivity-reset').addEventListener('click', () => setLookSpeed(100));
+setLookSpeed(100);
 let position = { x: 0, z: -5 };
 let rotation = { yaw: 0, pitch: 0 };
 let run = createRun();

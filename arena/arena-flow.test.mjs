@@ -74,6 +74,9 @@ test('arena boots, shows an incoming attack, pauses on blur and restarts a guest
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(get('#enter').disabled, false, get('#status').textContent);
   assert.equal(get('#slots').childElementCount, 5);
+  get('#sensitivity').value = '75';
+  get('#sensitivity').dispatchEvent(new Event('input'));
+  assert.equal(get('#sensitivity-value').textContent, '75%');
   get('#enter').click();
   assert.equal(get('#entry').hidden, true);
   const press = code => win.dispatchEvent(Object.assign(new Event('keydown'), { code }));
@@ -88,6 +91,9 @@ test('arena boots, shows an incoming attack, pauses on blur and restarts a guest
   win.dispatchEvent(new Event('blur'));
   assert.equal(get('#entry').hidden, false);
   assert.equal(get('#enter').textContent, 'Resume arena');
+  assert.equal(get('#sensitivity').value, '75');
+  get('#sensitivity-reset').click();
+  assert.equal(get('#sensitivity-value').textContent, '100%');
   for (let i = 0; i < 240; i++) frame();
   assert.match(get('#status').textContent, /Health 100/);
   get('#enter').click();

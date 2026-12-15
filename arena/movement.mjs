@@ -138,8 +138,15 @@ export function createMouseLook() {
   let pendingX = 0;
   let pendingY = 0;
   let skipNext = false;
+  let sensitivity = 1;
 
   return {
+    setSensitivity(percent) {
+      const safe = Number.isFinite(percent) ? Math.min(150, Math.max(50, percent)) : 100;
+      sensitivity = safe / 100;
+      pendingX = pendingY = 0;
+      return safe;
+    },
     reset(skipFirstMovement = false) {
       pendingX = 0;
       pendingY = 0;
@@ -165,7 +172,8 @@ export function createMouseLook() {
       if (!distance || seconds <= 0) return rotation;
 
       const angleLimit = Math.min(maxLookRadiansPerFrame, seconds * maxLookRadiansPerSecond);
-      const scale = Math.min(1, angleLimit / (arena.mouseSensitivity * distance));
+      // Apply tuning before the safety cap, so faster settings cannot reintroduce snaps.
+      const scale = Math.min(sensitivity, angleLimit / (arena.mouseSensitivity * distance));
       return lookWithMouse(rotation, dx * scale, dy * scale);
     },
   };

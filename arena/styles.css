@@ -51,6 +51,10 @@ button:focus-visible { outline: 2px solid #f1ead8; outline-offset: 4px; }
 #wave-prompt { color: #edc27c; white-space: pre-line; border-left: 3px solid currentColor; }
 #entry { max-height: calc(100dvh - 2rem); overflow-y: auto; }
 #entry details { border-top: 1px solid #45524b; margin-top: .85rem; padding-top: .65rem; }
+.mouse-settings { display: grid; grid-template-columns: 1fr auto; gap: .5rem; margin-top: .7rem; }
+.mouse-settings input { grid-column: 1 / -1; width: 100%; accent-color: #edc27c; margin: 0; min-height: 2rem; }
+.mouse-settings output { color: #edc27c; font-variant-numeric: tabular-nums; }
+.mouse-settings button { justify-self: start; font-size: .85rem; color: #e2ece5; background: #344641; }
 #entry summary { cursor: pointer; font-weight: 650; color: #edc27c; }
 @media (max-height: 560px) {
   #hud { font-size: .8rem; top: .5rem; left: .5rem; gap: .15rem; }

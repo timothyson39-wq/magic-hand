@@ -50,6 +50,22 @@ test('mouse look turns in the requested direction and stops short of flipping', 
   assert.ok(down.pitch > 0 && down.pitch < Math.PI / 2);
 });
 
+test('mouse tuning scales ordinary turns but preserves the maximum turn and drops queued input', () => {
+  const mouse = createMouseLook();
+  const rotation = { yaw: 0, pitch: 0 };
+  mouse.queue(20, 10);
+  assert.equal(mouse.setSensitivity(10), 50);
+  assert.equal(mouse.apply(rotation, frame), rotation);
+  mouse.queue(20, 10);
+  assert.deepEqual(mouse.apply(rotation, frame), lookWithMouse(rotation, 10, 5));
+  assert.equal(mouse.setSensitivity(200), 150);
+  mouse.queue(20, 10);
+  assert.deepEqual(mouse.apply(rotation, frame), lookWithMouse(rotation, 30, 15));
+  mouse.queue(180, 0);
+  close(mouse.apply(rotation, frame).yaw, 0.14);
+  assert.equal(mouse.setSensitivity(NaN), 100);
+});
+
 test('ordinary mouse inputs combine once per frame without delayed drift', () => {
   const mouse = createMouseLook();
   const rotation = { yaw: 0, pitch: 0 };

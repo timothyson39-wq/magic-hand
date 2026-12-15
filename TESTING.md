@@ -2,6 +2,10 @@
 
 **December 15, 2026.** The [account-enabled Review 2 build](REVIEW-2.md) passed 56 gameplay and gesture checks, 2 wave design comparisons, 9 backend checks and 1 simulated round through sign-out. The earlier guest prototype passed 26 separate checks. Formal recognition and performance trials are planned. The thresholds below are proposed targets.
 
+## Mouse sensitivity
+
+The entry and pause menu offers 50–150% look speed for both mouse capture and drag mode. The default is the previously tested 100%. Changes last until the page reloads. Automated checks cover scaling, reset, pause, discarded input and the existing maximum angle. Pending laptop check — compare 75%, 100% and 125% in Chrome and verify that resuming causes no sudden turn.
+
 ## Fireball trail
 
 Each Fireball has a bright core and four tapering embers. The visual shrinks near the camera and reduced motion hides the tail. Collision size and damage stay the same. Automated checks verify trail direction, taper and launch clearance. Pending visual check — sprint while casting, then strafe to see two independent trails.
