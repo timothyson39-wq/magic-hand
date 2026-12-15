@@ -1,4 +1,4 @@
-import { createEnemy, createSwordsman, duel, enemyStats } from './swordsman.mjs';
+import { createEnemy, createSwordsman, duel, enemyPace, enemyStats } from './swordsman.mjs';
 import { arena, blinkDestination, takeOff } from './movement.mjs';
 
 const pickupRadius = 0.75;
@@ -122,7 +122,9 @@ export function preparationPrompt(run) {
   if (kinds.includes('knight')) lineup.push('Heavy Knight');
   const coins = run.coins.length;
   const remaining = coins ? ' · ' + coins + (coins === 1 ? ' coin left' : ' coins left') : '';
-  return 'Wave cleared' + remaining + '\nN · Start wave ' + next + '\n' + lineup.join(' + ');
+  const gain = Math.round((enemyPace(next) - 1) * 100);
+  const pace = gain ? ' · Speed +' + gain + '%' : '';
+  return 'Wave cleared' + remaining + '\nN · Start wave ' + next + pace + '\n' + lineup.join(' + ');
 }
 
 export function startNextWave(run, player) {

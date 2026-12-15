@@ -1,6 +1,25 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { advanceEncounter, duel } from './swordsman.mjs';
+import { advanceEncounter, createEnemy, duel, enemyPace } from './swordsman.mjs';
+
+test('enemy movement escalates after wave six without shortening the warning', () => {
+  const player = { x: 0, z: 0 };
+  assert.equal(enemyPace(6), 1);
+  assert.equal(enemyPace(14), 1.2);
+  assert.ok(enemyPace(1000000) < 1.4);
+  assert.ok(enemyPace(100) > enemyPace(99));
+  assert.match(preparationPrompt({ ...createRun(), wave: 13 }), /Speed \+20%/);
+  for (const kind of ['swordsman', 'mage', 'knight']) {
+    const run = { ...createRun(), enemies: [createEnemy(kind, 0, 9, Math.PI)] };
+    const distance = wave => advanceEncounter({ ...run, wave }, player, 0.05).enemies[0].distanceWalked;
+    assert.ok(Math.abs(distance(14) - 1.2 * distance(6)) < 1e-8);
+  }
+  const enemy = createEnemy('swordsman', 0, 1, Math.PI);
+  const ready = advanceEncounter({ ...createRun(), enemies: [enemy], wave: 100 }, player, 0.01);
+  const warning = advanceEncounter(ready, player, 0.79);
+  assert.equal(warning.health, 100);
+  assert.equal(advanceEncounter(warning, player, 0.02).health, 75);
+});
 import { collectCoins, createRun, defeatEnemy, preparationPrompt, startNextWave } from './survival.mjs';
 
 test('preview matches the spawned lineup and counts uncollected coins across ten waves', () => {

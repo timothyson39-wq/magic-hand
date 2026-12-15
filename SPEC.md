@@ -24,6 +24,8 @@ Magic Hand is a low-poly, first-person fantasy arena survival game for desktop b
 
 The approved initial coin drops are 1, 2 and 3 for Swordsman, Battle Mage and Heavy Knight respectively. Keep these tunable. Exact wave counts, escalation formula, attack timings, damage and health values for enemies are open.
 
+**Prototype escalation.** Enemy walking speed increases from wave 7 onward. The bonus reaches 20% at wave 14 and approaches 40% over long runs. The preparation preview reports the next bonus. Wind-ups, recovery, projectile speed, damage, health and the four-enemy cap stay fixed. These tuning values need playtesting.
+
 ## Confirmed spell rules
 
 Combat and spell casting run in real time. Slow motion is available as a development and testing concept only. A player can cast two instant spells through hand transitions or prepare a rune to use later. Draw a rune with the index finger after transitioning from a fist to an extended index finger. A recognized rune stores one spell. Runes fill the first empty slot. Keys 1–5 select directly. Scrolling up or down cycles backward or forward through all five slots, including empty slots, with wraparound. Space or left-click releases the selected spell. A stored spell is consumed on use and duplicate copies may occupy separate slots. Instant spells bypass inventory. The game uses no mana.

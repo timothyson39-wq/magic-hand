@@ -164,11 +164,20 @@ function advanceOrbs(orbs, player, seconds, hits) {
   return flying;
 }
 
+const paceTuning = Object.freeze({ baseThrough: 6, halfGainAfter: 8, maxGain: 0.4 });
+
+// Leave every attack warning, projectile and recovery window unchanged.
+export function enemyPace(wave = 1) {
+  const extra = Math.max(0, wave - paceTuning.baseThrough);
+  return 1 + paceTuning.maxGain * extra / (extra + paceTuning.halfGainAfter);
+}
+
 export function advanceEncounter(run, player, seconds) {
   if (!run.health) return run;
   const hits = [];
   const orbs = advanceOrbs(run.orbs, player, seconds, hits);
-  const enemies = run.enemies.map(enemy => advanceEnemy(enemy, player, seconds, hits, orbs));
+  const pace = enemyPace(run.wave);
+  const enemies = run.enemies.map(enemy => advanceEnemy(enemy, player, seconds, hits, orbs, pace));
   spreadEnemies(enemies, player);
   let { health, barrierLeft } = run;
   let orbBlockLeft = Math.max(0, run.orbBlockLeft - seconds);
@@ -187,7 +196,7 @@ export function advanceEncounter(run, player, seconds) {
     burstLeft: burstLeft < 1e-9 ? 0 : burstLeft };
 }
 
-function advanceEnemy(enemy, player, seconds, hits, orbs) {
+function advanceEnemy(enemy, player, seconds, hits, orbs, pace) {
   const stats = enemyStats(enemy.kind);
   const dx = player.x - enemy.x;
   const dz = player.z - enemy.z;
@@ -230,7 +239,7 @@ function advanceEnemy(enemy, player, seconds, hits, orbs) {
 
   const yaw = distance ? Math.atan2(dx, dz) : enemy.yaw;
   if (enemy.kind === 'mage' && distance > 0 && distance < stats.retreatDistance - 0.01) {
-    const step = Math.min(stats.speed * seconds, stats.retreatDistance - distance);
+    const step = Math.min(stats.speed * pace * seconds, stats.retreatDistance - distance);
     const constrain = (value, edge) => Math.max(-edge + duel.bodyClearance / 2,
       Math.min(edge - duel.bodyClearance / 2, value));
     const x = constrain(enemy.x - dx / distance * step, arena.halfWidth);
@@ -242,7 +251,7 @@ function advanceEnemy(enemy, player, seconds, hits, orbs) {
   if (distance <= stats.approachDistance) return { ...enemy, yaw, phase: 'wind-up', elapsed: 0 };
 
   const remaining = distance - stats.approachDistance;
-  const step = Math.min(stats.speed * seconds, remaining);
+  const step = Math.min(stats.speed * pace * seconds, remaining);
   return {
     ...enemy, yaw, phase: step === remaining ? 'wind-up' : 'approach',
     x: enemy.x + dx / distance * step,
