@@ -31,6 +31,7 @@ button:focus-visible { outline: 2px solid #f1ead8; outline-offset: 4px; }
 #slots .filled { color: #ffba84; background: #45291e; }
 #slots .heal { color: #a1f4bb; background: #173d30; }
 #slots .blink { color: #9edaff; background: #14334f; }
+#slots .lightning { color: #ffe971; background: #473a0e; }
 #blink-flash { position: absolute; inset: 0; opacity: 0; pointer-events: none; background: radial-gradient(ellipse at center, transparent 20%, #368cff55 63%, #89eaffde); }
 #slots [aria-current="true"] { border-color: #ffd181; box-shadow: inset 0 0 .75rem #edc27c38; }
 #slots [aria-current="true"] kbd { color: #ffd181; }

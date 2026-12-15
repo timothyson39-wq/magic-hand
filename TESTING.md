@@ -2,6 +2,10 @@
 
 **December 15, 2026.** The [account-enabled Review 2 build](REVIEW-2.md) passed 56 gameplay and gesture checks, 2 wave design comparisons, 9 backend checks and 1 simulated round through sign-out. The earlier guest prototype passed 26 separate checks. Formal recognition and performance trials are planned. The thresholds below are proposed targets.
 
+## Lightning Bolt playtest
+
+Synthetic checks in [lightning.test.mjs](arena/lightning.test.mjs) exercise Z recognition, nearest-target selection, misses, consecutive casts and clearing active projectiles on the last hit. Pending webcam and visual check — alternate Z with L, V and a rightward line. Confirm the yellow Bolt slot, blue-white branches and hit or miss notice. Try aiming through two enemies and firing two copies in succession.
+
 ## Blink playtest
 
 **Passed in owner playtesting.** The owner found the 5-meter distance appropriate, reported no issues with accidental triggers and rated rightward-line recognition acceptable. Recognition accuracy was not measured.

@@ -34,6 +34,8 @@ For **Heal**, draw a V from top left to bottom center to top right in the previe
 
 For **Blink**, draw a straight line from left to right across at least a fifth of the preview and close your fist. Select the blue slot and press Space or left-click. You teleport up to 5 meters forward, even through enemies, stopping at the farthest clear spot before a wall. A blocked cast keeps the spell. You can practice between waves and cast consecutive copies without a cooldown.
 
+For **Lightning Bolt**, draw a Z in one stroke in the mirrored preview. Move right, diagonally down-left, then right. Close your fist to store it. Select the yellow Bolt slot, aim and press Space or left-click during combat. The nearest enemy under the crosshair is hit instantly. A miss spends the spell. You can fire another stored copy immediately.
+
 After a hit defeats a Swordsman, walk over its coin to add one point. All Swordsmen in a wave spawn together on the far side of the arena: one on wave 1, two on waves 2–3, three on waves 4–5, and four from wave 6 onward. A Fireball hits only the first enemy in its path. Barrier absorbs one hit even if several swings land together. After the last Swordsman falls, you have unlimited time to prepare another rune. Press **N** when you are ready. Health, all stored spells, and uncollected coins carry over. At zero health, the entry screen shows the final score and wave.
 
 ### Run the local Gesture Lab

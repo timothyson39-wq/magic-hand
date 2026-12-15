@@ -177,6 +177,34 @@ function matchesBlink(stroke, length) {
     Math.abs(point.y - start.y - slope * (point.x - start.x)) <= width * 0.14);
 }
 
+function matchesBolt(stroke, distances) {
+  const start = stroke[0];
+  const end = stroke.at(-1);
+  const height = end.y - start.y;
+  if (height < 0.08) return false;
+  // Try samples around both turns so rounded corners still count.
+  const minWidth = Math.max(0.075, height * 0.32);
+  for (let i = 1; i < stroke.length - 2; i++) {
+    const top = stroke[i];
+    const first = top.x - start.x;
+    if (first < minWidth || Math.abs(top.y - start.y) > first * 0.45) continue;
+    if (first < distances[i] * 0.68) continue;
+    for (let j = i + 1; j < stroke.length - 1; j++) {
+      const bottom = stroke[j];
+      const last = end.x - bottom.x;
+      const back = top.x - bottom.x;
+      const drop = bottom.y - top.y;
+      if (last < minWidth || Math.abs(end.y - bottom.y) > last * 0.45) continue;
+      if (back < minWidth || drop < height * 0.6 || drop < 0.28 * back) continue;
+      if (Math.min(first, back, last) < Math.max(first, back, last) * 0.36) continue;
+      if (last < (distances.at(-1) - distances[j]) * 0.68) continue;
+      if (Math.hypot(back, drop) < (distances[j] - distances[i]) * 0.76) continue;
+      return true;
+    }
+  }
+  return false;
+}
+
 function recognizeRune(stroke) {
   if (stroke.length < 4) return null;
 
@@ -188,6 +216,7 @@ function recognizeRune(stroke) {
     distances.push(distances[index - 1] + length);
   }
 
+  if (matchesBolt(stroke, distances)) return 'Lightning Bolt';
   if (matchesHeal(stroke, distances)) return 'Heal';
   const totalLength = distances.at(-1);
   if (stroke.length < 5) return matchesBlink(stroke, totalLength) ? 'Blink' : null;

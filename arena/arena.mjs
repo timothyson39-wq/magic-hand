@@ -4,7 +4,7 @@ import { createSwordsmanModel } from './swordsman-model.mjs';
 import { createHandCamera } from '../hand-camera.mjs';
 import { classifyPose, createLabDetector } from '../gesture.mjs';
 import { createRuneTrail } from '../rune-trail.mjs';
-import { advanceFireballs, castFireball } from './fireball.mjs';
+import { advanceFireballs, castFireball, castLightning } from './fireball.mjs';
 import {
   collectCoins, createRun, defeatSwordsman, recordCombatTime, startNextWave, maxSwordsmenPerWave,
   castBlink, cycleSlot, spellKey, spendSelectedSpell, storeSpell,
@@ -47,6 +47,7 @@ const mouseLook = createMouseLook();
 let position = { x: 0, z: -5 };
 let rotation = { yaw: 0, pitch: 0 };
 let run = createRun();
+let lightning;
 let account;
 let runId;
 let pendingRun;
@@ -63,7 +64,9 @@ const slotViews = run.slots.map((_, index) => {
 
 function updateSlots() {
   slotViews.forEach(({ item, label }, index) => {
-    label.textContent = run.slots[index] || 'Empty';
+    const bolt = run.slots[index] === 'Lightning Bolt';
+    label.textContent = bolt ? '⚡ Bolt' : run.slots[index] || 'Empty';
+    item.classList.toggle('lightning', bolt);
     item.classList.toggle('filled', Boolean(run.slots[index]));
     item.classList.toggle('heal', run.slots[index] === 'Heal');
     item.classList.toggle('blink', run.slots[index] === 'Blink');
@@ -76,7 +79,7 @@ let dragPointer;
 const isLocked = () => document.pointerLockElement === canvas;
 const isPlaying = () => run.health > 0 && (isLocked() || dragMode);
 const cameraInstructions = 'Enable the webcam for spells. Camera frames stay on this device.';
-const runePhaseLabels = { aiming: 'Hold still to start the rune', drawing: 'L Fireball · V Heal · → Blink', paused: 'Tracking paused · return to the trail' };
+const runePhaseLabels = { aiming: 'Hold still to start the rune', drawing: 'L Fireball · V Heal · → Blink · Z Bolt', paused: 'Tracking paused · return to the trail' };
 let webcamState = 'off';
 let barrierReady = false;
 let burstArmed = false;
@@ -192,6 +195,15 @@ function fireStoredSpell() {
     return;
   }
   if (run.phase !== 'combat') return;
+  if (run.slots[run.selected] === 'Lightning Bolt') {
+    const strike = castLightning(run, position, rotation);
+    run = strike.run;
+    lightning.flash(position, rotation, strike.end);
+    runeNotice = strike.hit ? 'Lightning Bolt hit' : 'Lightning Bolt missed';
+    updateSlots();
+    updateRunHud();
+    return;
+  }
   const next = castFireball(run, position, rotation);
   if (next === run) {
     runeNotice = 'Slot ' + (run.selected + 1) + ' is empty';
@@ -330,6 +342,72 @@ function createBurstView(babylon, scene) {
   };
 }
 
+function createLightningView(babylon, scene) {
+  const V = babylon.Vector3;
+  const material = (name, color) => {
+    const surface = new babylon.StandardMaterial(name, scene);
+    surface.disableLighting = true;
+    surface.emissiveColor = babylon.Color3.FromHexString(color);
+    return surface;
+  };
+  const core = material('lightning core', '#e2faff');
+  const glow = material('lightning halo', '#379cff');
+  const meshes = [];
+  const duration = 0.23;
+  let remaining = 0;
+  function clear() {
+    for (const mesh of meshes) mesh.dispose();
+    meshes.length = 0;
+    remaining = 0;
+  }
+  function arc(start, end, steps, radius) {
+    const width = Math.min(0.32, V.Distance(start, end) * 0.055);
+    const path = Array.from({ length: steps + 1 }, (_, index) => {
+      const t = index / steps;
+      const point = V.Lerp(start, end, t);
+      if (!index || index === steps) return point;
+      const jitter = () => (Math.random() * 2 - 1) * width * Math.sin(Math.PI * t);
+      return point.add(new V(jitter(), jitter(), jitter()));
+    });
+    for (const surface of [core, glow]) {
+      const mesh = babylon.MeshBuilder.CreateTube('lightning', {
+        path, radius: surface === core ? radius : radius * 3, tessellation: 6,
+      }, scene);
+      mesh.material = surface;
+      mesh.isPickable = false;
+      meshes.push(mesh);
+    }
+    return path;
+  }
+  return {
+    clear,
+    flash(player, { yaw, pitch }, end) {
+      clear();
+      remaining = duration;
+      const target = new V(end.x, end.y, end.z);
+      const eye = new V(player.x, arena.eyeHeight, player.z);
+      const right = new V(Math.cos(yaw), 0, -Math.sin(yaw));
+      const up = new V(Math.sin(yaw) * Math.sin(pitch), Math.cos(pitch), Math.cos(yaw) * Math.sin(pitch));
+      const source = V.Lerp(eye, target, 0.04).add(right.scale(0.32)).subtract(up.scale(0.24));
+      const path = arc(source, target, 16, 0.018);
+      const spread = Math.min(0.85, V.Distance(eye, target) * 0.12);
+      for (const i of [4, 8, 11]) {
+        const tip = path[i + 3].add(right.scale((i === 8 ? -1 : 1) * spread)).add(up.scale(spread * 0.4));
+        arc(path[i], tip, 6, 0.007);
+      }
+      core.alpha = 1;
+      glow.alpha = 0.35;
+    },
+    update(seconds) {
+      if (!remaining) return;
+      remaining = Math.max(0, remaining - seconds);
+      core.alpha = Math.min(1, 2 * remaining / duration);
+      glow.alpha = 0.35 * remaining / duration;
+      if (!remaining) clear();
+    },
+  };
+}
+
 function createFireballView(babylon, scene) {
   const meshes = [];
   const ember = new babylon.StandardMaterial('fireball glow', scene);
@@ -459,6 +537,7 @@ async function start() {
     const models = Array.from({ length: maxSwordsmenPerWave }, () => createSwordsmanModel(babylon, scene));
     const renderCoins = createCoinView(babylon, scene);
     const renderFireballs = createFireballView(babylon, scene);
+    lightning = createLightningView(babylon, scene);
     const renderBurst = createBurstView(babylon, scene);
 
     enter.addEventListener('click', requestPointerLock);
@@ -549,6 +628,7 @@ async function start() {
         const forward = Number(pressed.has('KeyW')) - Number(pressed.has('KeyS'));
         const right = Number(pressed.has('KeyD')) - Number(pressed.has('KeyA'));
         const seconds = Math.min(engine.getDeltaTime() / 1000, 0.05);
+        lightning.update(seconds);
         rotation = mouseLook.apply(rotation, seconds);
         const moved = movePlayer(position, rotation.yaw, forward, right, seconds);
         position = moveAroundEnemies(position, moved, run.enemies);
@@ -560,6 +640,7 @@ async function start() {
         updateBarrierHud();
         if (run.health !== previousHealth) health.textContent = 'Health ' + run.health + ' / ' + duel.health;
         if (!run.health) {
+          lightning.clear();
           run = { ...run, fireballs: [] };
           finishEncounter('Run ended at wave ' + run.wave + '. Final score: ' + run.score + '.');
         } else if (run.fireballs.length) {
