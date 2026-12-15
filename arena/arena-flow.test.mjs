@@ -17,6 +17,9 @@ class Element extends EventTarget {
   getAttribute(key) { return this.attrs.get(key); }
   getContext() { return { clearRect() {} }; }
   focus() {}
+  setPointerCapture(id) { this.pointer = id; }
+  hasPointerCapture(id) { return this.pointer === id; }
+  releasePointerCapture() { this.pointer = undefined; }
   click() { if (!this.disabled) this.dispatchEvent(new Event('click')); }
 }
 
@@ -100,11 +103,29 @@ test('arena boots, shows an incoming attack, pauses on blur and restarts a guest
   shortcut('Digit4', { repeat: true });
   assert.equal(slots[4].getAttribute('aria-current'), 'true');
   press('Digit4');
+  const pointer = (type, x, pointerId = 1) => get('#arena').dispatchEvent(Object.assign(
+    new Event(type), { pointerId, button: 0, clientX: x, clientY: 50 }));
+  pointer('pointerdown', 10);
+  pointer('pointerup', 22);
+  pointer('pointerdown', 10);
+  pointer('pointermove', 30);
+  pointer('pointerup', 10);
+  pointer('pointerdown', 10);
+  pointer('pointercancel', 10);
+  pointer('pointerup', 10);
+  frame();
+  assert.equal(get('#rune').hidden, true);
+  pointer('pointerdown', 10);
+  pointer('lostpointercapture', 10, 2);
+  pointer('pointerup', 12);
+  frame();
+  assert.equal(get('#rune').textContent, 'Slot 4 is empty');
+  press('Digit4');
   press('Space');
   frame();
   assert.equal(get('#rune').textContent, 'Slot 4 is empty');
   assert.equal(get('#rune').hidden, false);
-  for (let i = 0; i < 63; i++) frame();
+  for (let i = 0; i < 61; i++) frame();
   assert.equal(get('#rune').hidden, true);
   assert.equal(get('#warnings').children[0].hidden, false);
   win.dispatchEvent(new Event('blur'));

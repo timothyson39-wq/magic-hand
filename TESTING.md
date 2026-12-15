@@ -2,6 +2,10 @@
 
 **December 15, 2026.** The [account-enabled Review 2 build](REVIEW-2.md) passed 56 gameplay and gesture checks, 2 wave design comparisons, 9 backend checks and 1 simulated round through sign-out. The earlier guest prototype passed 26 separate checks. Formal recognition and performance trials are planned. The thresholds below are proposed targets.
 
+## Drag-look clicks
+
+The fallback camera waits for five pixels of displacement before turning. Returning to the original point after a drag cannot cast. Simulated input checks release without a move event, a drag back to origin, cancellation, unrelated pointer capture loss and a small click. Pending playtest — compare click casting with drag look in a browser without pointer lock.
+
 ## Gameplay keyboard shortcuts
 
 The simulated arena checks that browser shortcuts and input composition pass through without gameplay actions. Holding a slot number while scrolling no longer switches back on key repeat. Shift plus movement still works. Pending laptop check — hold 4, scroll to 5, release 4 and confirm selection stays on 5.

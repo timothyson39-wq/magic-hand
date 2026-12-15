@@ -153,6 +153,12 @@ function updateSlots() {
 updateSlots();
 let dragMode = false;
 let dragPointer;
+const dragThreshold = 5;
+function releaseDrag() {
+  const pointer = dragPointer;
+  dragPointer = undefined;
+  if (pointer && canvas.hasPointerCapture(pointer.id)) canvas.releasePointerCapture(pointer.id);
+}
 const isLocked = () => document.pointerLockElement === canvas;
 let paused = false;
 const isPlaying = () => !paused && !document.hidden && run.health > 0 && (isLocked() || dragMode);
@@ -375,7 +381,7 @@ function updateRunHud() {
 
 function finishEncounter(message) {
   if (isLocked()) document.exitPointerLock();
-  if (dragPointer) canvas.releasePointerCapture(dragPointer.id);
+  releaseDrag();
   dragMode = false;
   status.textContent = message;
   enter.textContent = 'Restart arena';
@@ -730,8 +736,7 @@ function pauseRun() {
   if (!run.health || (!dragMode && !isLocked())) return;
   paused = true;
   if (isLocked()) document.exitPointerLock();
-  if (dragPointer && canvas.hasPointerCapture(dragPointer.id)) canvas.releasePointerCapture(dragPointer.id);
-  dragPointer = undefined;
+  releaseDrag();
   dragMode = false;
   updateControls();
 }
@@ -846,7 +851,10 @@ async function start() {
     });
     document.addEventListener('pointerlockchange', () => {
       mouseLook.reset(isLocked());
-      if (isLocked()) dragMode = false;
+      if (isLocked()) {
+        releaseDrag();
+        dragMode = false;
+      }
       updateControls();
     });
     document.addEventListener('pointerlockerror', enableDragLook);
@@ -859,23 +867,33 @@ async function start() {
         fireStoredSpell();
         return;
       }
-      if (!dragMode) return;
-      dragPointer = { id: event.pointerId, x: event.clientX, y: event.clientY, travel: 0 };
+      if (!dragMode || dragPointer || event.isPrimary === false) return;
+      dragPointer = { id: event.pointerId, x: event.clientX, y: event.clientY, dragging: false };
       canvas.setPointerCapture(event.pointerId);
     });
-    canvas.addEventListener('pointermove', event => {
+    function trackDrag(event) {
       if (!dragMode || dragPointer?.id !== event.pointerId) return;
       const dx = event.clientX - dragPointer.x;
       const dy = event.clientY - dragPointer.y;
+      if (!dragPointer.dragging && Math.hypot(dx, dy) < dragThreshold) return;
+      dragPointer.dragging = true;
       mouseLook.queue(dx, dy);
-      dragPointer = { id: event.pointerId, x: event.clientX, y: event.clientY, travel: dragPointer.travel + Math.hypot(dx, dy) };
-    });
+      dragPointer.x = event.clientX;
+      dragPointer.y = event.clientY;
+    }
+    canvas.addEventListener('pointermove', trackDrag);
     canvas.addEventListener('pointerup', event => {
-      if (dragMode && dragPointer?.id === event.pointerId && dragPointer.travel < 5) fireStoredSpell();
+      if (!dragMode || dragPointer?.id !== event.pointerId) return;
+      trackDrag(event);
+      const click = !dragPointer.dragging && event.button === 0;
+      releaseDrag();
+      if (click) fireStoredSpell();
     });
-    canvas.addEventListener('lostpointercapture', () => {
-      dragPointer = undefined;
-    });
+    for (const type of ['pointercancel', 'lostpointercapture']) {
+      canvas.addEventListener(type, event => {
+        if (dragPointer?.id === event.pointerId) dragPointer = undefined;
+      });
+    }
     window.addEventListener('wheel', event => {
       if (!isPlaying() || event.ctrlKey || event.metaKey || event.altKey || !event.deltaY) return;
       event.preventDefault();
