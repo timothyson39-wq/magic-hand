@@ -13,6 +13,8 @@ const drawTimeoutMs = 4500;
 const minimumRuneLeg = 0.04;
 const maximumLegDrift = 0.72;
 const minimumLegEfficiency = 0.68;
+const jitterCorrectionLimit = 0.008;
+const minimumDenseSamples = 12;
 const quietBarrier = { ready: false, cast: false };
 
 function distance(start, end) {
@@ -252,6 +254,23 @@ function matchesBolt(stroke, distances) {
 }
 
 function recognizeRune(stroke) {
+  const raw = matchStroke(stroke);
+  if (raw || stroke.length < minimumDenseSamples) return raw;
+  // Alternating small tracking errors inflate path length on a slow stroke.
+  // Only retry rejected input, preserving endpoints and substantial turns.
+  const filtered = stroke.map((point, index) => {
+    if (!index || index === stroke.length - 1) return point;
+    const a = stroke[index - 1], b = stroke[index + 1];
+    const candidate = {
+      x: (a.x + 2 * point.x + b.x) / 4,
+      y: (a.y + 2 * point.y + b.y) / 4,
+    };
+    return screenDistance(candidate, point) <= jitterCorrectionLimit ? candidate : point;
+  });
+  return matchStroke(filtered);
+}
+
+function matchStroke(stroke) {
   if (stroke.length < 4) return null;
 
   const start = stroke[0];

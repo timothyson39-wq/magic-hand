@@ -54,6 +54,30 @@ function drawRune(detect, path) {
   });
 }
 
+function finishDensePath(path) {
+  const detect = createLabDetector();
+  drawRune(detect, path);
+  const closeAt = 300 + path.length * 40;
+  detect('fist', closeAt);
+  return detect('fist', closeAt + 100);
+}
+
+test('fine camera jitter does not reject deliberately slow straight and corner strokes', () => {
+  const line = Array.from({ length: 41 }, (_, i) => [0.25 + i * 0.006, 0.6 + (i % 2 ? 0.005 : -0.005)]);
+  const upward = line.map(([x, y]) => [y, 1 - x]);
+  const corner = [...upward.toReversed(), ...line.map(([x, y]) => [x + 0.35, y + 0.15])];
+  assert.equal(finishDensePath(line).spell, 'Blink');
+  assert.equal(finishDensePath(upward).spell, 'Leap');
+  assert.equal(finishDensePath(corner).spell, 'Fireball');
+});
+
+test('fine jitter cannot make stationary, reversed or backtracking movements into spells', () => {
+  const line = Array.from({ length: 41 }, (_, i) => [0.25 + i * 0.006, 0.6 + (i % 2 ? 0.005 : -0.005)]);
+  for (const path of [line.map(([, y]) => [0.3, y]), line.toReversed(), [...line, ...line.toReversed()]]) {
+    assert.equal(finishDensePath(path).result, 'unrecognized');
+  }
+});
+
 test('an L stores a rune and a palm followed by a fist during drawing cannot cast Barrier', () => {
   const detect = createLabDetector();
   drawRune(detect, lPath);

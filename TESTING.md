@@ -2,6 +2,10 @@
 
 **December 15, 2026.** The [account-enabled Review 2 build](REVIEW-2.md) passed 56 gameplay and gesture checks, 2 wave design comparisons, 9 backend checks and 1 simulated round through sign-out. The earlier guest prototype passed 26 separate checks. Formal recognition and performance trials are planned. The thresholds below are proposed targets.
 
+## Slow rune strokes
+
+Synthetic fingertip jitter caused a slow rightward line to be rejected. For rejected strokes with at least 12 samples, the detector now retries once with small local corrections capped at 0.8% of normalized coordinates. Endpoints, accepted strokes and the displayed trail are unchanged. Automated cases cover Blink, Leap and Fireball plus stationary noise, reversed travel and backtracking. Pending webcam comparison — repeat slow and fast attempts with each hand and watch for extra false matches.
+
 ## Melee dodge timing
 
 Melee checks use the player's position and approximate height at the end of the wind-up. Tests cover stepping into and out of reach and crossing the height threshold in both directions after contact. A late movement cannot change an earlier hit.
