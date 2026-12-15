@@ -105,6 +105,17 @@ class RunHistoryTests(AccountTestCase):
         self.assertIn("/gesture.mjs", visited)
         self.assertIn("/lab/gesture.mjs", visited)
 
+    def test_guest_export_keeps_the_worker_and_excludes_accounts(self):
+        from review.export_guest import export_guest
+        from webapp import ARENA_FILES, SHARED_FILES
+        with tempfile.TemporaryDirectory() as directory:
+            dest = Path(directory)
+            export_guest(dest)
+            files = {p.relative_to(dest).as_posix() for p in dest.rglob("*") if p.is_file()}
+            self.assertEqual(files, SHARED_FILES | {"arena/" + name for name in ARENA_FILES | {"index.html"}})
+            self.assertIn("hand-worker.mjs", files)
+            self.assertIn("data-guest", (dest / "arena/index.html").read_text(encoding="utf-8"))
+
     def test_game_assets_and_private_files(self):
         browser = self.app.test_client()
         for path in ("/arena/", "/arena/arena.mjs", "/arena/field.mjs", "/arena/run-history.mjs", "/lab/", "/lab/rune-trail.mjs", "/gesture.mjs"):

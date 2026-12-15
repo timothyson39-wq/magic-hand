@@ -1,6 +1,10 @@
 # Magic Hand
 
-Magic Hand is a playable low-poly, first-person fantasy arena survival prototype for desktop browsers. Move and aim with keyboard and mouse, then use your webcam to prepare runes or cast instant spells. Survive endless waves, collect coins and improve your personal best.
+Magic Hand is a first-person fantasy survival game for desktop browsers. Move and aim with keyboard and mouse, then use your webcam to prepare runes or cast instant spells. Survive endless waves, collect coins and improve your personal best.
+
+**Final product** — [Project article](https://timothyson39-wq.github.io/magic-hand/portfolio/) · [Play as a guest](https://timothyson39-wq.github.io/magic-hand/portfolio/arena/) · [Run with private accounts](#sign-in-and-save-runs)
+
+The web demo runs on GitHub Pages. It keeps scores only during the round. The full Flask build adds sign-in, personal history, profile settings and password changes. To reproduce the static export after installing Flask, run `python -m review.export_guest ../guest-site` in the project environment. The destination should be new. The portfolio article is maintained separately on the plan branch.
 
 **Review 4** — [Improve and Hand Off](REVIEW-4.md#improve-and-hand-off) includes the tested download, setup, changes and CI results. Use Flask on port 4175 for accounts. The Node server below runs the guest game only.
 

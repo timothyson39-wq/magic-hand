@@ -835,7 +835,7 @@ async function requestPointerLock() {
 }
 
 async function start() {
-  const accountRequest = arenaAccount();
+  const accountRequest = document.documentElement?.hasAttribute('data-guest') ? null : arenaAccount();
   try {
     const babylon = await loadBabylon();
     if (!babylon.Engine.isSupported()) {
