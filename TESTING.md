@@ -2,6 +2,10 @@
 
 **December 15, 2026.** The [account-enabled Review 2 build](REVIEW-2.md) passed 56 gameplay and gesture checks, 2 wave design comparisons, 9 backend checks and 1 simulated round through sign-out. The earlier guest prototype passed 26 separate checks. Formal recognition and performance trials are planned. The thresholds below are proposed targets.
 
+## End-of-run handoff
+
+The game shows wave, score, defeats and combat time on death. A failed network save offers Retry save and a separate Restart without saving action. The result lives only in the current tab until saved. Closing or refreshing the tab can lose it. Automated tests use a simulated service failure and verify the retry sends the identical result. Pending visual check — verify both actions are reachable on a short laptop screen.
+
 ## Directional warnings
 
 The prototype shows amber for a swing, pink for a mage charge and red for a slam. The bar fills until the attack releases. A brief red edge indicates lost HP. Automated checks cover relative directions, timing, interruption and cleanup. Pending visual check — turn away from two attackers, verify the marks rotate and clear, and confirm a blocked hit leaves no red edge.

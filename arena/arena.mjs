@@ -10,7 +10,7 @@ import {
   collectCoins, createRun, preparationPrompt, recordCombatTime, startNextWave,
   castBlink, castLeap, cycleSlot, spellKey, spendSelectedSpell, storeSpell,
 } from './survival.mjs';
-import { arenaAccount, completedRun, saveCompletedRun } from './run-history.mjs';
+import { arenaAccount, completedRun, restartAction, runSummary, saveCompletedRun } from './run-history.mjs';
 
 const canvas = document.querySelector('#arena');
 const enter = document.querySelector('#enter');
@@ -74,6 +74,8 @@ let lightning;
 let account;
 let runId;
 let pendingRun;
+let saveState = 'idle';
+const discard = document.querySelector('#discard');
 const slotBar = document.querySelector('#slots');
 const slotViews = run.slots.map((_, index) => {
   const item = document.createElement('li');
@@ -293,6 +295,9 @@ function finishEncounter(message) {
 }
 
 async function saveResult() {
+  if (!pendingRun || saveState === 'saving') return;
+  saveState = 'saving';
+  discard.hidden = true;
   enter.disabled = true;
   retrySave.hidden = true;
   saveStatus.hidden = false;
@@ -305,6 +310,7 @@ async function saveResult() {
     outcome = 'retry';
   }
 
+  saveState = outcome;
   if (outcome === 'saved') {
     saveStatus.textContent = 'Run saved to your private history.';
     pendingRun = undefined;
@@ -313,10 +319,12 @@ async function saveResult() {
     account = { signedIn: false };
     updateAccountLink();
   } else {
-    saveStatus.textContent = 'Could not save this run. Retry before starting another run.';
+    saveStatus.textContent = 'Save unconfirmed. Retry with the same run ID or start over without saving.';
     retrySave.hidden = false;
+    discard.hidden = false;
   }
-  enter.disabled = false;
+  enter.disabled = restartAction(saveState) !== 'restart';
+  if (outcome === 'retry') retrySave.focus();
 }
 
 function updateAccountLink() {
@@ -514,7 +522,9 @@ function enableDragLook() {
 }
 
 async function requestPointerLock() {
+  if (restartAction(saveState) !== 'restart') return;
   if (!run.health) {
+    saveState = 'idle';
     run = createRun();
     updateSlots();
     runeNotice = '';
@@ -568,6 +578,13 @@ async function start() {
 
     enter.addEventListener('click', requestPointerLock);
     retrySave.addEventListener('click', saveResult);
+    discard.addEventListener('click', () => {
+      if (restartAction(saveState) !== 'confirm-discard') return;
+      saveState = 'idle';
+      discard.hidden = true;
+      enter.disabled = false;
+      requestPointerLock();
+    });
     cameraButton.addEventListener('click', () => {
       if (webcamState === 'off') handCamera.start();
       else handCamera.stop();
@@ -672,7 +689,7 @@ async function start() {
         if (!run.health) {
           lightning.clear();
           run = { ...run, fireballs: [], chains: [], orbs: [] };
-          finishEncounter('Run ended at wave ' + run.wave + '. Final score: ' + run.score + '.');
+          finishEncounter(runSummary(run));
         } else if (run.fireballs.length) {
           run = advanceFireballs(run, seconds);
           if (!run.fireballs.length && runeNotice === 'Fireball cast') {

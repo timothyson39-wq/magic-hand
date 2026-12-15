@@ -67,5 +67,8 @@ button:focus-visible { outline: 2px solid #f1ead8; outline-offset: 4px; }
 #camera-status { font-size: .9rem; color: #c4d0c9; margin-bottom: 0; }
 #account-link { color: #edc27c; text-underline-offset: .2em; }
 #save-status { color: #c4d0c9; }
+#status { white-space: pre-line; }
+#discard { color: #f5d9c8; background: transparent; border: 1px solid currentColor; margin-bottom: .5rem; }
+#discard:not([hidden]) + #enter { display: none; }
 #retry-save { margin-right: .35rem; }
 kbd { font: inherit; font-weight: 700; }

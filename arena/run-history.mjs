@@ -1,3 +1,16 @@
+export function runSummary({ wave, score, defeated, combatMs }) {
+  const seconds = Math.floor(combatMs / 1000);
+  const clock = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+  return 'Run ended at wave ' + wave + '. Final score: ' + score
+    + '.\n' + defeated + ' defeated · ' + clock + ' in combat';
+}
+
+export function restartAction(saveState) {
+  if (saveState === 'saving') return 'wait';
+  if (saveState === 'retry') return 'confirm-discard';
+  return 'restart';
+}
+
 export async function arenaAccount() {
   try {
     const response = await fetch('/api/session', { signal: AbortSignal.timeout(5000) });
