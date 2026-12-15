@@ -20,7 +20,23 @@ test('enemy movement escalates after wave six without shortening the warning', (
   assert.equal(warning.health, 100);
   assert.equal(advanceEncounter(warning, player, 0.02).health, 75);
 });
-import { collectCoins, createRun, defeatEnemy, pickupHint, preparationPrompt, startNextWave } from './survival.mjs';
+import { collectCoins, createRun, defeatEnemy, pickupHint, preparationPrompt, spawnPreview, startNextWave } from './survival.mjs';
+
+test('preparation marks the exact live spawn row and tracks the viewing direction', () => {
+  const run = { ...createRun(), phase: 'prepare', enemies: [] };
+  const player = { x: 0, z: -1 };
+  assert.equal(spawnPreview(run, player).direction, '↑');
+  assert.equal(spawnPreview(run, player, Math.PI / 2).direction, '←');
+  assert.equal(spawnPreview(run, { x: 0, z: 1 }).direction, '↓');
+  for (const wave of [1, 2, 4, 5, 20]) {
+    const ready = { ...run, wave };
+    const preview = spawnPreview(ready, player);
+    const active = startNextWave(ready, player);
+    assert.deepEqual(preview.points, active.enemies.map(({ kind, x, z }) => ({ kind, x, z })));
+    assert.equal(spawnPreview(active, player), null);
+  }
+  assert.equal(spawnPreview({ ...run, health: 0 }, player), null);
+});
 
 test('coin guidance follows the closest pickup and rotates with view only during preparation', () => {
   const player = { x: 0, z: 0 };

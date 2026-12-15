@@ -8,7 +8,7 @@ import { classifyPose, createLabDetector } from '../gesture.mjs';
 import { createRuneTrail } from '../rune-trail.mjs';
 import { advanceFireballs, advanceLightning, castFireball, castLightning, emberSample, lightningPreview, spellImpacts } from './fireball.mjs';
 import {
-  collectCoins, createRun, pickupHint, preparationPrompt, recordCombatTime, startNextWave,
+  collectCoins, createRun, pickupHint, preparationPrompt, recordCombatTime, spawnPreview, startNextWave,
   blinkPreview, castBlink, castLeap, cycleSlot, healPreview, spellKey, spendSelectedSpell, storeSpell,
 } from './survival.mjs';
 import { arenaAccount, completedRun, restartAction, runSummary, saveCompletedRun } from './run-history.mjs';
@@ -423,6 +423,37 @@ function updateAccountLink() {
 }
 
 
+function createSpawnGuide(B, scene) {
+  const markers = [];
+  const label = document.querySelector('#spawn-guide');
+  const surface = new B.StandardMaterial('spawn guide', scene);
+  surface.disableLighting = true;
+  surface.emissiveColor = B.Color3.FromHexString('#ffcc77');
+  surface.alpha = 0.85;
+  return () => {
+    const preview = isPlaying() ? spawnPreview(run, position, rotation.yaw) : null;
+    if (!preview && label.hidden) return;
+    label.hidden = !preview;
+    if (preview) {
+      const text = preview.direction + ' Enemy arrival';
+      if (label.textContent !== text) label.textContent = text;
+      while (markers.length < preview.points.length) {
+        const mesh = B.MeshBuilder.CreateTorus('arrival marker', {
+          diameter: 1.1, thickness: 0.05, tessellation: 8,
+        }, scene);
+        mesh.material = surface;
+        mesh.isPickable = false;
+        markers.push(mesh);
+      }
+    }
+    markers.forEach((mesh, i) => {
+      const point = preview?.points[i];
+      mesh.setEnabled(Boolean(point));
+      if (point) mesh.position.set(point.x, 0.04, point.z);
+    });
+  };
+}
+
 function createBlinkGuide(B, scene) {
   const text = document.querySelector('#blink-guide');
   const ring = B.MeshBuilder.CreateTorus('blink destination', {
@@ -794,6 +825,7 @@ async function start() {
     impacts = createImpactView(babylon, scene);
     const renderBurst = createBurstView(babylon, scene);
     const renderBlinkGuide = createBlinkGuide(babylon, scene);
+    const renderSpawnGuide = createSpawnGuide(babylon, scene);
 
     enter.addEventListener('click', requestPointerLock);
     retrySave.addEventListener('click', saveResult);
@@ -949,6 +981,7 @@ async function start() {
       renderOrbs(run.orbs);
       renderBurst(run);
       renderBlinkGuide();
+      renderSpawnGuide();
       scene.render();
     });
     await scene.whenReadyAsync();

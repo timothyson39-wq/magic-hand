@@ -109,6 +109,10 @@ export function defeatEnemy(run, enemy) {
 }
 
 const directions = ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖'];
+function bearingArrow(bearing) {
+  const index = Math.round(bearing * 4 / Math.PI);
+  return directions[((index % 8) + 8) % 8];
+}
 export function pickupHint(run, player, yaw) {
   if (run.phase !== 'prepare' || !run.coins.length) return '';
   let nearest = Infinity;
@@ -123,8 +127,7 @@ export function pickupHint(run, player, yaw) {
     }
   }
   if (nearest <= pickupRadius ** 2) return 'Land to collect';
-  const index = Math.round(bearing * 4 / Math.PI);
-  return directions[((index % 8) + 8) % 8] + ' Nearest coin · ' + Math.sqrt(nearest).toFixed(1) + ' m';
+  return bearingArrow(bearing) + ' Nearest coin · ' + Math.sqrt(nearest).toFixed(1) + ' m';
 }
 
 export function collectCoins(run, player) {
@@ -161,14 +164,21 @@ export function preparationPrompt(run) {
   return 'Wave cleared' + remaining + '\nN · Start wave ' + next + pace + '\n' + lineup.join(' + ');
 }
 
-export function startNextWave(run, player) {
-  if (run.phase !== 'prepare') return run;
-  const wave = run.wave + 1;
+export function spawnPreview(run, player, yaw = 0) {
+  if (run.phase !== 'prepare' || !run.health) return null;
   const z = player.z >= 0 ? -5 : 5;
   const spawnSpacing = 3.5;
-  const enemies = waveRoster(wave).map((kind, index, roster) => {
+  const points = waveRoster(run.wave + 1).map((kind, index, roster) => {
     const x = (index - (roster.length - 1) / 2) * spawnSpacing;
-    return createEnemy(kind, x, z, Math.atan2(player.x - x, player.z - z));
+    return { kind, x, z };
   });
-  return { ...run, wave, phase: 'combat', enemies };
+  return { points, direction: bearingArrow(Math.atan2(-player.x, z - player.z) - yaw) };
+}
+
+export function startNextWave(run, player) {
+  const preview = spawnPreview(run, player);
+  if (!preview) return run;
+  const enemies = preview.points.map(({ kind, x, z }) =>
+    createEnemy(kind, x, z, Math.atan2(player.x - x, player.z - z)));
+  return { ...run, wave: run.wave + 1, phase: 'combat', enemies };
 }
