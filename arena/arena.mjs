@@ -1,6 +1,6 @@
 import { buildField } from './field.mjs';
 import { advancePlayer, arena, createMouseLook, eyeLevel, takeOff } from './movement.mjs';
-import { advanceEncounter, battleMage, castBarrier, castBurst, duel, moveAroundEnemies } from './swordsman.mjs';
+import { advanceEncounter, attackWarnings, battleMage, castBarrier, castBurst, duel, moveAroundEnemies } from './swordsman.mjs';
 import { createEnemyView } from './swordsman-model.mjs';
 import { createHandCamera } from '../hand-camera.mjs';
 import { classifyPose, createLabDetector } from '../gesture.mjs';
@@ -21,6 +21,27 @@ const retrySave = document.querySelector('#retry-save');
 const accountLink = document.querySelector('#account-link');
 const controls = document.querySelector('#controls');
 const reticle = document.querySelector('#reticle');
+const warnings = document.querySelector('#warnings');
+const damage = document.querySelector('#damage');
+let damageLeft = 0;
+const hitCueDuration = 0.32;
+
+function renderWarnings(seconds, tookDamage) {
+  const cues = attackWarnings(run, position, rotation.yaw);
+  while (warnings.childElementCount < cues.length) warnings.append(document.createElement('i'));
+  for (let index = 0; index < warnings.childElementCount; index++) {
+    const marker = warnings.children[index];
+    const cue = cues[index];
+    marker.hidden = !cue;
+    if (!cue) continue;
+    if (marker.dataset.kind !== cue.kind) marker.dataset.kind = cue.kind;
+    marker.style.transform = 'rotate(' + cue.bearing + 'rad) translateY(-12vmin)';
+    marker.style.setProperty('--fill', Math.round(cue.progress * 100) + '%');
+  }
+  damageLeft = tookDamage ? hitCueDuration : Math.max(0, damageLeft - seconds);
+  damage.hidden = !damageLeft || !run.health;
+  if (!damage.hidden) damage.style.opacity = damageLeft / hitCueDuration;
+}
 const health = document.querySelector('#health');
 const hasteStatus = document.querySelector('#haste');
 const hud = document.querySelector('#hud');
@@ -467,6 +488,12 @@ function updateControls() {
   entry.hidden = playing;
   controls.hidden = !playing;
   reticle.hidden = !playing;
+  warnings.hidden = !playing;
+  if (!playing) {
+    damageLeft = 0;
+    damage.hidden = true;
+    for (const marker of warnings.children) marker.hidden = true;
+  }
   hud.hidden = !playing;
   lookHint.textContent = dragMode ? 'Drag to look' : 'Mouse Look';
   exitHint.textContent = dragMode ? 'Pause' : 'Release mouse';
@@ -658,6 +685,7 @@ async function start() {
           for (const { source, target } of result.arcs) lightning.jump(source, target);
         }
         if (run.health) run = collectCoins(run, position);
+        renderWarnings(seconds, run.health < previousHealth);
         updateRunHud();
         renderCoins(run.coins, seconds);
       }

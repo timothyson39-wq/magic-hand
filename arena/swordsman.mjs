@@ -172,6 +172,18 @@ export function enemyPace(wave = 1) {
   return 1 + paceTuning.maxGain * extra / (extra + paceTuning.halfGainAfter);
 }
 
+export function attackWarnings(run, player, yaw) {
+  if (!run.health || run.phase !== 'combat') return [];
+  return run.enemies.filter(enemy => enemy.phase === 'wind-up').map(enemy => {
+    const bearing = Math.atan2(enemy.x - player.x, enemy.z - player.z) - yaw;
+    const duration = enemyStats(enemy.kind).windUpSeconds;
+    return {
+      kind: enemy.kind, bearing: Math.atan2(Math.sin(bearing), Math.cos(bearing)),
+      progress: Math.min(1, enemy.elapsed / duration),
+    };
+  });
+}
+
 export function advanceEncounter(run, player, seconds) {
   if (!run.health) return run;
   const hits = [];
