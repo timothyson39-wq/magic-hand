@@ -9,7 +9,7 @@ Magic Hand is a planned low-poly, first-person fantasy arena survival game for d
 | Input | Action |
 | --- | --- |
 | WASD and mouse | Move and aim |
-| Shift | Sprint (jump key undecided) |
+| Hold either Shift | Sprint in the movement direction |
 | Open palm → fist | Cast Barrier instantly |
 | Fist → open palm | Cast Arcane Burst instantly |
 | Fist → extend index finger | Start drawing a rune for storage |

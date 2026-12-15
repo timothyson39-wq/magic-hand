@@ -41,7 +41,7 @@ const drawTrail = createRuneTrail(document.querySelector('#rune-trail'), handPre
 const lookHint = document.querySelector('#look-hint');
 const exitHint = document.querySelector('#exit-hint');
 const readyText = 'Use WASD to dodge when the Swordsman raises its sword. Press Esc to pause.';
-const movementKeys = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD']);
+const movementKeys = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ShiftLeft', 'ShiftRight']);
 const pressed = new Set();
 const releaseKeys = () => pressed.clear();
 const mouseLook = createMouseLook();
@@ -651,7 +651,8 @@ async function start() {
         const seconds = Math.min(engine.getDeltaTime() / 1000, 0.05);
         lightning.update(seconds);
         rotation = mouseLook.apply(rotation, seconds);
-        const moved = movePlayer(position, rotation.yaw, forward, right, seconds, run.hasteLeft);
+        const sprint = pressed.has('ShiftLeft') || pressed.has('ShiftRight');
+        const moved = movePlayer(position, rotation.yaw, forward, right, seconds, run.hasteLeft, sprint);
         position = moveAroundEnemies(position, moved, run.enemies);
         camera.position.set(position.x, arena.eyeHeight, position.z);
         camera.rotation.set(rotation.pitch, rotation.yaw, 0);

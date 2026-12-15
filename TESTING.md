@@ -2,6 +2,10 @@
 
 **December 15, 2026.** The [account-enabled Review 2 build](REVIEW-2.md) passed 56 gameplay and gesture checks, 2 wave design comparisons, 9 backend checks and 1 simulated round through sign-out. The earlier guest prototype passed 26 separate checks. Formal recognition and performance trials are planned. The thresholds below are proposed targets.
 
+## Sprint
+
+Holding either Shift increases speed from 5 to 7 meters per second. Haste adds 3.25 meters per second to either pace. Automated checks cover diagonal travel, wall limits and combined speed. Pending playtest — release Shift while moving, then pause and resume to check key reset.
+
 ## Haste
 
 The prototype uses a right-facing chevron. Synthetic checks cover two stroke shapes, spacing from other runes, speed, expiry, duplicates and wave carry-over. Pending webcam check — alternate Haste with V and Z, compare travel distance, and check pause and preparation timing.

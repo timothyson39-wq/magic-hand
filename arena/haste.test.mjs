@@ -42,3 +42,12 @@ test('a partial frame of Haste increases only the boosted part of a step', () =>
   const step = movePlayer(pos, 0, 1, 1, 0.05, 0.02);
   assert.ok(Math.abs(Math.hypot(step.x, step.z) - 0.315) < 1e-8);
 });
+
+test('sprint normalizes diagonals, adds to Haste and respects walls', () => {
+  const origin = { x: 0, z: 0 };
+  const sprint = movePlayer(origin, 0, 1, 1, 0.05, 0, true);
+  assert.ok(Math.abs(Math.hypot(sprint.x, sprint.z) - 0.35) < 1e-8);
+  assert.ok(Math.abs(movePlayer(origin, 0, 1, 0, 0.05, 5, true).z - 0.5125) < 1e-8);
+  assert.equal(movePlayer({ x: 0, z: 9.5 }, 0, 1, 0, 0.05, 5, true).z, 10 - 0.38);
+  assert.equal(movePlayer(origin, 0, 0, 0, 0.05, 0, true), origin);
+});

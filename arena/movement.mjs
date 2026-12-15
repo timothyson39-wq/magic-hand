@@ -4,6 +4,7 @@ export const arena = Object.freeze({
   playerRadius: 0.38,
   eyeHeight: 1.65,
   speed: 5,
+  sprintMultiplier: 1.4,
   hasteMultiplier: 1.65,
   hasteDuration: 5,
   blinkDistance: 5,
@@ -47,13 +48,15 @@ export function blinkDestination(position, yaw, enemies, clearance) {
   };
 }
 
-export function movePlayer(position, yaw, forward, right, seconds, hasteLeft = 0) {
+export function movePlayer(position, yaw, forward, right, seconds, hasteLeft = 0, sprint = false) {
   const inputLength = Math.hypot(forward, right);
   if (!inputLength) return position;
 
   const dt = Math.min(seconds, maxFrameSeconds);
   const boosted = Math.min(dt, hasteLeft);
-  const stride = arena.speed * (dt + boosted * (arena.hasteMultiplier - 1)) / inputLength;
+  // Add the two bonuses so sprinting under Haste stays controllable.
+  const pace = sprint ? arena.sprintMultiplier : 1;
+  const stride = arena.speed * (dt * pace + boosted * (arena.hasteMultiplier - 1)) / inputLength;
   const sine = Math.sin(yaw);
   const cosine = Math.cos(yaw);
   return {
