@@ -6,7 +6,7 @@ import { createEnemyView } from './swordsman-model.mjs';
 import { createHandCamera } from '../hand-camera.mjs';
 import { classifyPose, createLabDetector } from '../gesture.mjs';
 import { createRuneTrail } from '../rune-trail.mjs';
-import { advanceFireballs, advanceLightning, castFireball, castLightning, spellImpacts } from './fireball.mjs';
+import { advanceFireballs, advanceLightning, castFireball, castLightning, lightningPreview, spellImpacts } from './fireball.mjs';
 import {
   collectCoins, createRun, pickupHint, preparationPrompt, recordCombatTime, startNextWave,
   blinkPreview, castBlink, castLeap, cycleSlot, healPreview, spellKey, spendSelectedSpell, storeSpell,
@@ -319,6 +319,9 @@ function releaseSelectedSpell() {
 }
 
 function updateRunHud() {
+  const count = runePhase ? null : lightningPreview(run, position, rotation);
+  const chainHint = count ? '⚡ ×' + count : '';
+  if (reticle.dataset.chain !== chainHint) reticle.dataset.chain = chainHint;
   hasteStatus.hidden = run.hasteLeft <= 0;
   if (!hasteStatus.hidden) {
     const hasteText = 'Haste · ' + (Math.ceil(run.hasteLeft * 10) / 10).toFixed(1) + 's';

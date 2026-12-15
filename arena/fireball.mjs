@@ -89,8 +89,7 @@ function firstImpact(start, end, enemies, padding) {
   return { hit, nearest };
 }
 
-export function castLightning(run, position, aim) {
-  if (!run.health || run.phase !== 'combat' || run.slots[run.selected] !== 'Lightning Bolt') return { run };
+function boltRay(run, position, aim) {
   const origin = { x: position.x, z: position.z, y: eyeLevel(position) };
   const direction = aimDirection(aim);
   const wall = (axis, limit) => direction[axis] === 0 ? Infinity
@@ -104,6 +103,43 @@ export function castLightning(run, position, aim) {
   });
   const end = pointAt(range);
   const { hit, nearest } = firstImpact(origin, end, run.enemies, 0);
+  return { hit, end: hit ? pointAt(range * nearest) : end };
+}
+
+function nearestJump(enemies, source, visited) {
+  let target;
+  let nearest = Infinity;
+  for (const enemy of enemies) {
+    if (visited.includes(enemy.id)) continue;
+    const distance = Math.hypot(source.x - enemy.x, source.z - enemy.z);
+    if (distance <= bolt.range && distance < nearest) {
+      nearest = distance;
+      target = enemy;
+    }
+  }
+  return target;
+}
+
+function boltSelected(run) {
+  return run.health > 0 && run.phase === 'combat' && run.slots[run.selected] === 'Lightning Bolt';
+}
+
+// Estimate the chain at the current instant. Actual jumps still track moving enemies.
+export function lightningPreview(run, position, aim) {
+  if (!boltSelected(run)) return null;
+  const visited = [];
+  let target = boltRay(run, position, aim).hit;
+  while (target) {
+    visited.push(target.id);
+    if (visited.length >= bolt.targets) break;
+    target = nearestJump(run.enemies, target, visited);
+  }
+  return visited.length;
+}
+
+export function castLightning(run, position, aim) {
+  if (!boltSelected(run)) return { run };
+  const { hit, end } = boltRay(run, position, aim);
   let next = spendSelectedSpell(run);
   if (hit) {
     next = damageEnemy(next, hit, bolt.damage);
@@ -112,7 +148,7 @@ export function castLightning(run, position, aim) {
       next = { ...next, chains: [...next.chains, chain] };
     }
   }
-  return { run: next, hit, end: hit ? pointAt(range * nearest) : end };
+  return { run: next, hit, end };
 }
 
 export function advanceLightning(run, seconds) {
@@ -124,16 +160,7 @@ export function advanceLightning(run, seconds) {
     while (remaining <= 1e-9 && visited.length < bolt.targets) {
       // Follow moving enemies by ID. A lethal strike can still jump from its impact point.
       source = run.enemies.find(enemy => enemy.id === source.id) ?? source;
-      let target;
-      let nearest = Infinity;
-      for (const enemy of run.enemies) {
-        if (visited.includes(enemy.id)) continue;
-        const distance = Math.hypot(source.x - enemy.x, source.z - enemy.z);
-        if (distance <= bolt.range && distance < nearest) {
-          nearest = distance;
-          target = enemy;
-        }
-      }
+      const target = nearestJump(run.enemies, source, visited);
       if (!target) break;
       arcs.push({ source, target });
       run = damageEnemy(run, target, bolt.damage);

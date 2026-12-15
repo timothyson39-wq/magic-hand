@@ -2,6 +2,10 @@
 
 **December 15, 2026.** The [account-enabled Review 2 build](REVIEW-2.md) passed 56 gameplay and gesture checks, 2 wave design comparisons, 9 backend checks and 1 simulated round through sign-out. The earlier guest prototype passed 26 separate checks. Formal recognition and performance trials are planned. The thresholds below are proposed targets.
 
+## Lightning Bolt aim preview
+
+With Bolt selected, aiming at an enemy shows a gold target count beside the reticle. The estimate uses current positions and the same first-hit and jump rules as the cast. Tests cover misses, airborne aim, the four-target limit and a moving enemy breaking the chain. Pending visual check — pan across a mixed wave and confirm the count clears after switching slots.
+
 ## Health and Heal preview
 
 The health bar has four segments. At 25 HP or less it turns coral and includes a low-health label. Selecting Heal previews the actual restore amount in text and a pale segment. Automated checks compare the preview with the resulting HP, including partial heals, and verify low health resets on restart. Pending visual check — compare 75 and 95 HP, then switch to another slot to clear the preview.

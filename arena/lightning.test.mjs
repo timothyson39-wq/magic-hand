@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { advanceLightning, advanceFireballs, castLightning, castFireball } from './fireball.mjs';
+import { advanceLightning, advanceFireballs, castLightning, castFireball, lightningPreview } from './fireball.mjs';
 import { advanceEncounter, createSwordsman } from './swordsman.mjs';
 import { createRun, cycleSlot, storeSpell } from './survival.mjs';
 import { createLabDetector } from '../lab/gesture.mjs';
@@ -44,6 +44,22 @@ test('mirrored, incomplete and tiny Z strokes do not give Lightning Bolt', () =>
     [[0.2, 0.2], [0.6, 0.2], [0.4, 0.4], [0.2, 0.6]],
     [[0.2, 0.2], [0.23, 0.2], [0.2, 0.23], [0.23, 0.23]],
   ]) assert.notEqual(draw(path).spell, 'Lightning Bolt');
+});
+
+test('Bolt preview counts reachable targets without firing and actual jumps can change after release', () => {
+  const run = load(createRun());
+  run.enemies = [-4, 0, 3, 6, 9].map(z => createSwordsman(0, z, 0));
+  assert.equal(lightningPreview(run, player, aim), 4);
+  assert.equal(lightningPreview(run, player, { yaw: Math.PI, pitch: 0 }), 0);
+  assert.equal(lightningPreview(run, { ...player, height: 2 }, aim), 0);
+  assert.equal(lightningPreview(cycleSlot(run, 1), player, aim), null);
+  assert.equal(lightningPreview({ ...run, phase: 'prepare' }, player, aim), null);
+  assert.equal(run.slots[0], 'Lightning Bolt');
+  assert.ok(run.enemies.every(e => e.health === 100));
+  const cast = castLightning(run, player, aim).run;
+  assert.equal(advanceLightning(cast, 0.4).arcs.length, 3);
+  const moved = { ...cast, enemies: cast.enemies.map((e, i) => i === 1 ? { ...e, x: 2 } : e) };
+  assert.equal(advanceLightning(moved, 0.4).arcs.length, 0);
 });
 
 test('a bolt instantly hits only the nearest target and permits a second cast immediately', () => {
