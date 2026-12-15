@@ -1,3 +1,4 @@
+import { buildField } from './field.mjs';
 import { advancePlayer, arena, createMouseLook, eyeLevel, takeOff } from './movement.mjs';
 import { advanceEncounter, battleMage, castBarrier, castBurst, duel, moveAroundEnemies } from './swordsman.mjs';
 import { createEnemyView } from './swordsman-model.mjs';
@@ -303,48 +304,6 @@ function updateAccountLink() {
   accountLink.textContent = account?.signedIn ? 'Private run history' : 'Sign in to save runs';
 }
 
-function buildRoom(babylon, scene) {
-  const stone = new babylon.StandardMaterial('floor stone', scene);
-  stone.diffuseColor = babylon.Color3.FromHexString('#737c69');
-  stone.specularColor = babylon.Color3.Black();
-  const limestone = new babylon.StandardMaterial('wall stone', scene);
-  limestone.diffuseColor = babylon.Color3.FromHexString('#a69d82');
-  limestone.specularColor = babylon.Color3.Black();
-  const darkStone = new babylon.StandardMaterial('stone trim', scene);
-  darkStone.diffuseColor = babylon.Color3.FromHexString('#535c51');
-  darkStone.specularColor = babylon.Color3.Black();
-
-  const width = arena.halfWidth * 2;
-  const depth = arena.halfDepth * 2;
-  const wallHeight = 4;
-  const thickness = 0.55;
-  const floor = babylon.MeshBuilder.CreateGround('floor', { width, height: depth }, scene);
-  floor.material = stone;
-  const walls = [
-    { x: 0, z: arena.halfDepth + thickness / 2, width: width + thickness * 2, depth: thickness },
-    { x: 0, z: -arena.halfDepth - thickness / 2, width: width + thickness * 2, depth: thickness },
-    { x: arena.halfWidth + thickness / 2, z: 0, width: thickness, depth },
-    { x: -arena.halfWidth - thickness / 2, z: 0, width: thickness, depth },
-  ];
-  for (const wall of walls) {
-    const block = babylon.MeshBuilder.CreateBox('wall', { width: wall.width, depth: wall.depth, height: wallHeight }, scene);
-    block.position.set(wall.x, wallHeight / 2, wall.z);
-    block.material = limestone;
-    const cap = babylon.MeshBuilder.CreateBox('wall cap', { width: wall.width, depth: wall.depth, height: 0.25 }, scene);
-    cap.position.set(wall.x, wallHeight, wall.z);
-    cap.material = darkStone;
-  }
-
-  const lines = [];
-  for (let x = -arena.halfWidth + 2; x < arena.halfWidth; x += 2) {
-    lines.push([new babylon.Vector3(x, 0.012, -arena.halfDepth), new babylon.Vector3(x, 0.012, arena.halfDepth)]);
-  }
-  for (let z = -arena.halfDepth + 2; z < arena.halfDepth; z += 2) {
-    lines.push([new babylon.Vector3(-arena.halfWidth, 0.012, z), new babylon.Vector3(arena.halfWidth, 0.012, z)]);
-  }
-  const joints = babylon.MeshBuilder.CreateLineSystem('floor joints', { lines }, scene);
-  joints.color = babylon.Color3.FromHexString('#596453');
-}
 
 function createBurstView(babylon, scene) {
   // Two ripples at different heights keep the wave visible when aiming straight ahead.
@@ -566,13 +525,13 @@ async function start() {
 
     const engine = new babylon.Engine(canvas, true);
     const scene = new babylon.Scene(engine);
-    scene.clearColor = new babylon.Color4(0.29, 0.37, 0.37, 1);
+    scene.clearColor = new babylon.Color4(0.68, 0.82, 0.86, 1);
     const light = new babylon.HemisphericLight('sky light', new babylon.Vector3(-0.45, 1, -0.45), scene);
     light.intensity = 0.95;
     light.groundColor = babylon.Color3.FromHexString('#6d7971');
     const camera = new babylon.UniversalCamera('player view', new babylon.Vector3(position.x, arena.eyeHeight, position.z), scene);
     camera.minZ = 0.08;
-    buildRoom(babylon, scene);
+    buildField(babylon, scene);
     const renderEnemies = createEnemyView(babylon, scene);
     const renderCoins = createCoinView(babylon, scene);
     const renderFireballs = createProjectileView(babylon, scene, 'fireball', 0.32, '#ff8828');

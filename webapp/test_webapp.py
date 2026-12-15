@@ -86,7 +86,7 @@ class RunHistoryTests(AccountTestCase):
 
     def test_game_assets_and_private_files(self):
         browser = self.app.test_client()
-        for path in ("/arena/", "/arena/arena.mjs", "/arena/run-history.mjs", "/lab/", "/lab/rune-trail.mjs", "/gesture.mjs"):
+        for path in ("/arena/", "/arena/arena.mjs", "/arena/field.mjs", "/arena/run-history.mjs", "/lab/", "/lab/rune-trail.mjs", "/gesture.mjs"):
             with browser.get(path) as response:
                 self.assertEqual(response.status_code, 200, path)
         self.assertEqual(browser.get("/arena/fireball.test.mjs").status_code, 404)
