@@ -690,10 +690,9 @@ async function start() {
           run = { ...run, fireballs: [], chains: [], orbs: [] };
           finishEncounter('Run ended at wave ' + run.wave + '. Final score: ' + run.score + '.');
         } else if (run.fireballs.length) {
-          const before = run.defeated;
           run = advanceFireballs(run, seconds);
           if (!run.fireballs.length && runeNotice === 'Fireball cast') {
-            runeNotice = run.defeated > before ? '' : 'Fireball missed';
+            runeNotice = run.volleyHit ? 'Fireball hit' : 'Fireball missed';
           }
         }
         if (run.chains.length) {

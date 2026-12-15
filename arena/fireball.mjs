@@ -12,7 +12,7 @@ export function castFireball(run, position, aim) {
   if (!run.health || run.phase !== 'combat') return run;
   const shot = releaseFireball(run.slots[run.selected] === 'Fireball', position, aim);
   if (!shot) return run;
-  return { ...spendSelectedSpell(run), fireballs: [...run.fireballs, shot] };
+  return { ...spendSelectedSpell(run), fireballs: [...run.fireballs, shot], volleyHit: run.fireballs.length > 0 && run.volleyHit };
 }
 
 export function advanceFireballs(run, seconds) {
@@ -23,7 +23,7 @@ export function advanceFireballs(run, seconds) {
     if (projectile) flying.push(projectile);
     if (hit) {
       // Remove the target before resolving the next shot, even in the same frame.
-      run = damageEnemy(run, hit, fireballDamage);
+      run = { ...damageEnemy(run, hit, fireballDamage), volleyHit: true };
       if (run.phase === 'prepare') return run;
     }
   }

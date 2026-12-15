@@ -30,6 +30,17 @@ test('slam telegraphs, hits all directions and respects height, range, Barrier a
   assert.equal(advanceEncounter(castBurst(ready, player), player, 0.05).health, 100);
 });
 
+test('a nonlethal hit counts even if a second fireball misses later in the volley', () => {
+  const shoot = (run, yaw) => castFireball(storeSpell(run, 'Fireball'), player, { yaw, pitch: 0 });
+  const pair = shoot(shoot(knightRun(), 0), Math.PI);
+  const wounded = advanceFireballs(pair, 0.2);
+  assert.equal(wounded.fireballs.length, 1);
+  assert.equal(wounded.defeated, 0);
+  const done = advanceFireballs(wounded, 1.5);
+  assert.equal(done.volleyHit, true);
+  assert.equal(advanceFireballs(shoot(done, Math.PI), 1.5).volleyHit, false);
+});
+
 test('two Fireballs defeat a knight and pickup of all three coins awards three points', () => {
   const hit = run => advanceFireballs(castFireball(storeSpell(run, 'Fireball'), player,
     { yaw: 0, pitch: 0 }), 0.2);

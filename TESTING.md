@@ -8,6 +8,8 @@ Automated checks cover spacing, cornered casting, charge interruption, locked ai
 
 ## Heavy Knight
 
+Fireball feedback groups overlapping shots. A nonlethal hit followed by a miss should still say “Fireball hit”. The next independent volley starts fresh. Both cases are covered by the knight tests.
+
 Prototype wave 5 introduces the armored knight. Automated checks cover the full-circle slam, warning interval, interrupts, evasion, two Fireballs and three pickups. Pending playtest — verify the red area aligns with the strike, the health bar halves after one Fireball, and no warning persists after defeat.
 
 ## Leap
