@@ -185,6 +185,17 @@ function matchesHaste(stroke, distances) {
   return false;
 }
 
+function matchesLeap(stroke, length) {
+  const start = stroke[0];
+  const end = stroke.at(-1);
+  const rise = start.y - end.y;
+  if (rise < 0.18 || rise < length * 0.82) return false;
+  const slope = (end.x - start.x) / rise;
+  if (Math.abs(slope) > 0.28) return false;
+  return stroke.every(point =>
+    Math.abs(point.x - start.x - slope * (start.y - point.y)) <= rise * 0.14);
+}
+
 function matchesBlink(stroke, length) {
   const start = stroke[0];
   const end = stroke.at(-1);
@@ -240,6 +251,7 @@ function recognizeRune(stroke) {
   if (matchesHaste(stroke, distances)) return 'Haste';
   if (matchesHeal(stroke, distances)) return 'Heal';
   const totalLength = distances.at(-1);
+  if (matchesLeap(stroke, totalLength)) return 'Leap';
   if (stroke.length < 5) return matchesBlink(stroke, totalLength) ? 'Blink' : null;
   for (let index = 1; index < stroke.length - 1; index++) {
     const corner = stroke[index];

@@ -41,6 +41,8 @@ After a hit defeats a Swordsman, walk over its coin to add one point. All Swords
 
 For **Haste**, draw a right-facing chevron (&gt;) from the upper left toward the right and back down-left. The teal slot boosts movement by 65% for five seconds of active play. The timer includes preparation and freezes on pause. Recasting while active keeps the copy.
 
+For **Leap**, draw a straight line upward across at least a fifth of the preview. Cast from the ground to jump twice as high as E. A well-timed Leap clears a Swordsman's swing. It preserves takeoff momentum and stays stored if you are already in the air.
+
 ### Run the local Gesture Lab
 
 From the repository root, run `node lab/serve.mjs` and open [the local lab](http://127.0.0.1:4173/). Use a desktop browser with a webcam and an internet connection for the MediaPipe runtime and model. Select **Start camera** and allow access. Show an open palm until **Barrier ready** appears, then make a fist. The count should increase once. Try holding the fist, moving normally, and moving your hand out of frame before returning with a fist. Those actions should leave the count unchanged. **Stop camera** releases the webcam.

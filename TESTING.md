@@ -2,6 +2,10 @@
 
 **December 15, 2026.** The [account-enabled Review 2 build](REVIEW-2.md) passed 56 gameplay and gesture checks, 2 wave design comparisons, 9 backend checks and 1 simulated round through sign-out. The earlier guest prototype passed 26 separate checks. Formal recognition and performance trials are planned. The thresholds below are proposed targets.
 
+## Leap
+
+The proposed upward line triggers a grounded launch in combat or preparation. Tests cover direction, minimum travel, instant-spell suppression, height, melee evasion and duplicate retention. Pending webcam check — compare raising the finger with a deliberate stroke after the steady hold. Try aiming down during Leap.
+
 ## Jump
 
 E is the proposed jump key. The prototype uses a 1.1-meter arc and acceleration-limited steering. Automated checks cover momentum, landing, aiming from above, floor pickups and casting Blink midair. Pending playtest — check the camera arc near walls, sprint jumps, and E while moving and casting.

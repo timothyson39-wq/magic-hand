@@ -1,5 +1,5 @@
 import { createSwordsman, duel } from './swordsman.mjs';
-import { arena, blinkDestination } from './movement.mjs';
+import { arena, blinkDestination, takeOff } from './movement.mjs';
 
 const pickupRadius = 0.75;
 export const maxSwordsmenPerWave = 4;
@@ -43,10 +43,17 @@ export function spendSelectedSpell(run) {
   } else if (spell === 'Haste') {
     if (run.hasteLeft > 0) return run;
     run = { ...run, hasteLeft: arena.hasteDuration };
-  } else if (spell !== 'Blink' && run.phase !== 'combat') return run;
+  } else if (spell !== 'Blink' && spell !== 'Leap' && run.phase !== 'combat') return run;
   const slots = run.slots.slice();
   slots[run.selected] = null;
   return { ...run, slots, health };
+}
+
+export function castLeap(run, position, input) {
+  if (!run.health || run.slots[run.selected] !== 'Leap') return { run, position };
+  const launched = takeOff(position, input, arena.leapHeight);
+  if (launched === position) return { run, position };
+  return { run: spendSelectedSpell(run), position: launched };
 }
 
 export function castBlink(run, position, yaw) {

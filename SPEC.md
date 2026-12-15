@@ -37,7 +37,7 @@ Combat and spell casting run in real time. Slow motion is available as a develop
 | Heal | Rune · stored healing | V rune. Restores 25 HP up to 100, retaining the spell at full health. During testing, usable in combat and preparation without a cooldown or per-wave limit. |
 | Blink | Rune · stored movement | Prototype rightward line. Teleport up to 5 meters along the horizontal facing direction, through enemies to a clear landing inside the arena. No cooldown. Keep the spell if blocked. |
 | Haste | Rune · stored movement | Prototype &gt; rune. Move 65% faster for 5 seconds, including preparation. Additional copies stay stored while active. |
-| Leap | Rune · stored movement | Launches the player upward, above a normal jump |
+| Leap | Rune · stored movement | Prototype upward line. Launch from the ground to 2.2 meters. The player can clear a swing above 1.4 meters. Midair casts keep the spell. |
 
 ## Open spell and run decisions
 

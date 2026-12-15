@@ -9,6 +9,7 @@ export const arena = Object.freeze({
   hasteDuration: 5,
   gravity: 20,
   jumpHeight: 1.1,
+  leapHeight: 2.2,
   airAcceleration: 4,
   blinkDistance: 5,
   mouseSensitivity: 0.0016,

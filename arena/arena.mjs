@@ -7,7 +7,7 @@ import { createRuneTrail } from '../rune-trail.mjs';
 import { advanceFireballs, advanceLightning, castFireball, castLightning } from './fireball.mjs';
 import {
   collectCoins, createRun, recordCombatTime, startNextWave, maxSwordsmenPerWave,
-  castBlink, cycleSlot, spellKey, spendSelectedSpell, storeSpell,
+  castBlink, castLeap, cycleSlot, spellKey, spendSelectedSpell, storeSpell,
 } from './survival.mjs';
 import { arenaAccount, completedRun, saveCompletedRun } from './run-history.mjs';
 
@@ -72,6 +72,7 @@ function updateSlots() {
     item.classList.toggle('heal', run.slots[index] === 'Heal');
     item.classList.toggle('blink', run.slots[index] === 'Blink');
     item.classList.toggle('haste', run.slots[index] === 'Haste');
+    item.classList.toggle('leap', run.slots[index] === 'Leap');
     item.setAttribute('aria-current', String(index === run.selected));
   });
 }
@@ -81,7 +82,7 @@ let dragPointer;
 const isLocked = () => document.pointerLockElement === canvas;
 const isPlaying = () => run.health > 0 && (isLocked() || dragMode);
 const cameraInstructions = 'Enable the webcam for spells. Camera frames stay on this device.';
-const runePhaseLabels = { aiming: 'Hold still to start the rune', drawing: 'L Fireball · V Heal · → Blink · Z Bolt · > Haste', paused: 'Tracking paused · return to the trail' };
+const runePhaseLabels = { aiming: 'Hold still to start the rune', drawing: 'L Fireball · V Heal · → Blink · Z Bolt · > Haste · ↑ Leap', paused: 'Tracking paused · return to the trail' };
 let webcamState = 'off';
 let barrierReady = false;
 let burstArmed = false;
@@ -181,6 +182,14 @@ function movementInput() {
 
 function fireStoredSpell() {
   if (!isPlaying() || runePhase) return;
+  if (run.slots[run.selected] === 'Leap') {
+    const next = castLeap(run, position, movementInput());
+    runeNotice = next.run === run ? 'Airborne · Leap kept' : 'Leap cast';
+    run = next.run;
+    position = next.position;
+    updateSlots();
+    return;
+  }
   if (run.slots[run.selected] === 'Haste') {
     const next = spendSelectedSpell(run);
     runeNotice = next === run ? 'Already fast · Haste kept' : 'Haste cast';
