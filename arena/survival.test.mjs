@@ -20,7 +20,22 @@ test('enemy movement escalates after wave six without shortening the warning', (
   assert.equal(warning.health, 100);
   assert.equal(advanceEncounter(warning, player, 0.02).health, 75);
 });
-import { collectCoins, createRun, defeatEnemy, pickupHint, preparationPrompt, spawnPreview, startNextWave } from './survival.mjs';
+import { collectCoins, createRun, defeatEnemy, pickupHint, pickupNotice, preparationPrompt, spawnPreview, startNextWave } from './survival.mjs';
+
+test('pickup notice groups consecutive coins without counting drops or modifying score', () => {
+  const run = createRun();
+  const cleared = defeatEnemy(run, run.enemies[0]);
+  assert.equal(pickupNotice(null, cleared.score - run.score, 0.05), null);
+  const one = collectCoins(cleared, cleared.coins[0]);
+  const first = pickupNotice(null, one.score - cleared.score, 0.05);
+  assert.equal(first.points, 1);
+  const group = pickupNotice(first, 2, 0.25);
+  assert.equal(group.points, 3);
+  assert.equal(pickupNotice(group, 0, 1.2), null);
+  assert.equal(pickupNotice(group, 1, 1.2).points, 1);
+  assert.equal(pickupNotice(group, -3, 0), null);
+  assert.equal(one.score, 1);
+});
 
 test('preparation marks the exact live spawn row and tracks the viewing direction', () => {
   const run = { ...createRun(), phase: 'prepare', enemies: [] };

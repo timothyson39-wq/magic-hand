@@ -50,6 +50,7 @@ button:focus-visible { outline: 2px solid #f1ead8; outline-offset: 4px; }
   background: repeating-linear-gradient(to right, transparent 0 calc(25% - 1px), #121917 0 25%),
     linear-gradient(to right, var(--bar) var(--hp), #d9ffea var(--hp) var(--potential), #404b47 var(--potential));
 }
+#run-score[data-pickup="true"] { color: #ffdb82; box-shadow: inset 3px 0 #ffdb82; }
 #spawn-guide { color: #ffcc77; }
 #coin-hint { color: #ffe391; }
 #wave-prompt { color: #edc27c; white-space: pre-line; border-left: 3px solid currentColor; }

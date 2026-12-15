@@ -8,7 +8,7 @@ import { classifyPose, createLabDetector } from '../gesture.mjs';
 import { createRuneTrail } from '../rune-trail.mjs';
 import { advanceFireballs, advanceLightning, castFireball, castLightning, emberSample, lightningPreview, spellImpacts } from './fireball.mjs';
 import {
-  collectCoins, createRun, pickupHint, preparationPrompt, recordCombatTime, spawnPreview, startNextWave,
+  collectCoins, createRun, pickupHint, pickupNotice, preparationPrompt, recordCombatTime, spawnPreview, startNextWave,
   blinkPreview, castBlink, castLeap, cycleSlot, healPreview, spellKey, spendSelectedSpell, storeSpell,
 } from './survival.mjs';
 import { arenaAccount, completedRun, restartAction, runSummary, saveCompletedRun } from './run-history.mjs';
@@ -47,6 +47,7 @@ const health = document.querySelector('#health');
 const hasteStatus = document.querySelector('#haste');
 const hud = document.querySelector('#hud');
 const runScore = document.querySelector('#run-score');
+let recentCoins = null;
 const wavePrompt = document.querySelector('#wave-prompt');
 const coinHint = document.querySelector('#coin-hint');
 const shield = document.querySelector('#shield');
@@ -359,7 +360,9 @@ function updateRunHud() {
     const hasteText = 'Haste · ' + (Math.ceil(run.hasteLeft * 10) / 10).toFixed(1) + 's';
     if (hasteStatus.textContent !== hasteText) hasteStatus.textContent = hasteText;
   }
-  const score = 'Wave ' + run.wave + ' · Score ' + run.score + ' · Enemies left ' + run.enemies.length;
+  const bonus = recentCoins ? ' (+' + recentCoins.points + ')' : '';
+  const score = 'Wave ' + run.wave + ' · Score ' + run.score + bonus + ' · Enemies left ' + run.enemies.length;
+  if (runScore.dataset.pickup !== String(Boolean(recentCoins))) runScore.dataset.pickup = String(Boolean(recentCoins));
   if (runScore.textContent !== score) runScore.textContent = score;
   wavePrompt.hidden = run.phase !== 'prepare';
   const hint = pickupHint(run, position, rotation.yaw);
@@ -774,6 +777,7 @@ async function requestPointerLock() {
   if (!run.health) {
     saveState = 'idle';
     run = createRun();
+    recentCoins = null;
     updateSlots();
     notifyRune('');
     pendingRun = undefined;
@@ -967,6 +971,7 @@ async function start() {
         camera.position.set(position.x, eyeLevel(position), position.z);
         camera.rotation.set(rotation.pitch, rotation.yaw, 0);
         if (run.health !== beforeStep.health) updateHealth();
+        recentCoins = pickupNotice(recentCoins, run.score - beforeStep.score, seconds);
         updateBarrierHud();
         renderWarnings(seconds, run.health < beforeStep.health);
         impacts.update(seconds);

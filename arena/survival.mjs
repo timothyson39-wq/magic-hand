@@ -130,6 +130,18 @@ export function pickupHint(run, player, yaw) {
   return bearingArrow(bearing) + ' Nearest coin · ' + Math.sqrt(nearest).toFixed(1) + ' m';
 }
 
+const pickupNoticeSeconds = 1.15;
+
+// Only collected points enter this short HUD tally. It never changes run.score.
+export function pickupNotice(previous, gained, seconds) {
+  const remaining = (previous?.remaining ?? 0) - seconds;
+  if (gained > 0) {
+    return { points: gained + (remaining > 0 ? previous.points : 0), remaining: pickupNoticeSeconds };
+  }
+  if (remaining <= 0 || gained < 0) return null;
+  return { points: previous.points, remaining };
+}
+
 export function collectCoins(run, player) {
   if (!run.coins.length || (player.height ?? 0) > pickupRadius) return run;
   const outside = coin => (coin.x - player.x) ** 2 + (coin.z - player.z) ** 2 > pickupRadius ** 2;

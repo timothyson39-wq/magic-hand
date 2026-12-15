@@ -2,6 +2,10 @@
 
 **December 15, 2026.** The [account-enabled Review 2 build](REVIEW-2.md) passed 56 gameplay and gesture checks, 2 wave design comparisons, 9 backend checks and 1 simulated round through sign-out. The earlier guest prototype passed 26 separate checks. Formal recognition and performance trials are planned. The thresholds below are proposed targets.
 
+## Coin pickup confirmation
+
+The score turns gold briefly and groups pickups within 1.15 seconds into one visible gain. Defeating enemies alone never triggers the gain. Automated checks cover a drop, rapid pickups, expiry and reset. Pending visual check — collect a knight's three coins and verify the score rises by three once, even if the pickups occur on separate frames.
+
 ## End-of-run attack tip
 
 The results screen identifies the attack that depleted the last HP and suggests a response. The tip stays local and is excluded from saved history. Automated checks cover a swing, a slam and an orb arriving in one frame with and without Barrier. Pending visual check — verify the result and retry button are easy to find after a defeat.
