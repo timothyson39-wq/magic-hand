@@ -116,6 +116,21 @@ class RunHistoryTests(AccountTestCase):
     def update_settings(self, browser, **fields):
         return browser.post("/settings", data={"csrf": self.csrf(browser), **fields})
 
+    def test_display_name_changes_only_my_history_heading_and_preserves_login(self):
+        owner = self.register("Aster")
+        other = self.register("Briar")
+        self.assertEqual(self.save(owner, self.sample_run()).status_code, 201)
+        for invalid in ("  ", "A" * 41, "A\nB"):
+            self.assertEqual(self.update_settings(owner, action="display_name", display_name=invalid).status_code, 400)
+        response = self.update_settings(owner, action="display_name", display_name=" Blue & Gold ", account_id="2")
+        self.assertEqual(response.location, "/settings")
+        self.assertIn("Briar’s run history", other.get("/history").get_data(as_text=True))
+        owner.post("/logout", data={"csrf": self.csrf(owner)})
+        self.assertEqual(self.credentials(owner, "/login", "Aster").location, "/history")
+        history = owner.get("/history").get_data(as_text=True)
+        self.assertIn("Blue &amp; Gold’s run history", history)
+        self.assertIn("74.0 s", history)
+
     def test_username_change_keeps_run_history_and_updates_sign_in(self):
         owner = self.register("Aster")
         other = self.register("Briar")
@@ -168,6 +183,7 @@ class RunHistoryTests(AccountTestCase):
         self.assertEqual(self.save(owner, self.sample_run()).status_code, 201)
         with closing(sqlite3.connect(self.database)) as connection:
             connection.execute("ALTER TABLE accounts DROP COLUMN auth_version")
+            connection.execute("ALTER TABLE accounts DROP COLUMN display_name")
 
         migrated = create_app({"TESTING": True, "DATABASE": self.database}).test_client()
         self.assertEqual(self.credentials(migrated, "/login", "Aster").status_code, 302)

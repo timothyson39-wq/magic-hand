@@ -1,6 +1,7 @@
 CREATE TABLE IF NOT EXISTS accounts (
     id INTEGER PRIMARY KEY,
     username TEXT NOT NULL COLLATE NOCASE UNIQUE,
+    display_name TEXT,
     password_hash TEXT NOT NULL,
     auth_version INTEGER NOT NULL DEFAULT 0
 );

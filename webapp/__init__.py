@@ -56,6 +56,8 @@ def create_app(config=None):
         with connection:
             connection.execute("BEGIN IMMEDIATE")
             columns = {row["name"] for row in connection.execute("PRAGMA table_info(accounts)")}
+            if "display_name" not in columns:
+                connection.execute("ALTER TABLE accounts ADD COLUMN display_name TEXT")
             if "auth_version" not in columns:
                 connection.execute("ALTER TABLE accounts ADD COLUMN auth_version INTEGER NOT NULL DEFAULT 0")
 
@@ -79,7 +81,7 @@ def create_app(config=None):
         if user_id is None:
             return None
         row = db().execute(
-            "SELECT id, username, password_hash, auth_version FROM accounts WHERE id = ?", (user_id,)
+            "SELECT id, username, display_name, password_hash, auth_version FROM accounts WHERE id = ?", (user_id,)
         ).fetchone()
         if not row or row["auth_version"] != session.get("auth_version", 0):
             session.clear()
@@ -193,7 +195,8 @@ def create_app(config=None):
                WHERE account_id = ? ORDER BY id DESC""",
             (user_id,),
         ).fetchall()
-        return render_template("history.html", username=account["username"], best=best, runs=runs, csrf=csrf_token())
+        return render_template("history.html", display_name=account["display_name"] or account["username"],
+                               best=best, runs=runs, csrf=csrf_token())
 
     @app.route("/settings", methods=["GET", "POST"])
     def settings():
@@ -207,7 +210,24 @@ def create_app(config=None):
             if not valid_csrf(request.form.get("csrf")):
                 abort(400, "Reload the page and try again.")
             action = request.form.get("action")
-            if action == "username":
+            if action == "display_name":
+                name = request.form.get("display_name", "").strip()
+                if not name.isprintable() or not 1 <= len(name) <= 40:
+                    error = "Use 1–40 visible characters for your display name."
+                    status = 400
+                else:
+                    connection = db()
+                    with connection:
+                        updated = connection.execute(
+                            "UPDATE accounts SET display_name = ? WHERE id = ? AND auth_version = ?",
+                            (name, account["id"], account["auth_version"]),
+                        ).rowcount
+                    if not updated:
+                        session.clear()
+                        return redirect("/login")
+                    flash("Display name updated. Your sign-in username stayed the same.")
+                    return redirect(url_for("settings"))
+            elif action == "username":
                 username = request.form.get("username", "").strip()
                 if not USERNAME.fullmatch(username):
                     error = "Use 3–32 letters, numbers, or underscores."
@@ -253,8 +273,10 @@ def create_app(config=None):
                     flash("Password updated. Other sessions were signed out.")
                     return redirect(url_for("settings"))
             else:
-                abort(400, "Choose a username or password update.")
-        return render_template("settings.html", username=account["username"], csrf=csrf_token(), error=error), status
+                abort(400, "Choose a display name, username or password update.")
+        return render_template("settings.html", username=account["username"],
+                               display_name=account["display_name"] or account["username"],
+                               csrf=csrf_token(), error=error), status
 
     @app.get("/api/session")
     def session_info():
