@@ -2,6 +2,10 @@
 
 **December 15, 2026.** The [account-enabled Review 2 build](REVIEW-2.md) passed 56 gameplay and gesture checks, 2 wave design comparisons, 9 backend checks and 1 simulated round through sign-out. The earlier guest prototype passed 26 separate checks. Formal recognition and performance trials are planned. The thresholds below are proposed targets.
 
+## Interrupted camera feed
+
+An active camera that disconnects or stops delivering fresh video for two seconds pauses the arena and clears gesture input. The timeout ignores time spent paused. A live feed with no hand visible still counts as fresh. Synthetic checks cover missing frames, duplicate frames, recovery and a long pause. Pending hardware check — unplug an active camera, verify that play pauses and resume only after restoring the feed or choosing to play without it.
+
 ## Rune slot cues
 
 Each stored spell shows its drawing symbol and name. The plus sign identifies the first empty slot independently of the selected gold border. Drawing with full slots shows a warning before release. The simulated entry flow checks selecting slot 4 while slot 1 remains the next destination. Pending visual check — fill five slots, spend the middle one and verify that the plus sign moves there.

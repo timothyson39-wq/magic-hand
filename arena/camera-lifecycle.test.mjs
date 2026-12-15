@@ -1,6 +1,28 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createHandCamera } from '../lab/hand-camera.mjs';
+import { createFrameGate, createHandCamera } from '../lab/hand-camera.mjs';
+
+test('a frozen feed is detected without treating a paused arena or duplicate frames as a failure', () => {
+  const gate = createFrameGate();
+  assert.equal(gate(0, true, 0), 'process');
+  assert.equal(gate(20, true, 0), 'wait');
+  assert.equal(gate(40, true, 0.04), 'process');
+  assert.equal(gate(100, false, 0.04), 'wait');
+  assert.equal(gate(30000, false, 0.04), 'wait');
+  assert.equal(gate(31000, true, 0.04), 'wait');
+  assert.equal(gate(32999, true, 0.04), 'wait');
+  assert.equal(gate(33000, true, 0.04), 'stalled');
+});
+
+test('a recovering stream resets the timeout and a missing first frame cannot hang forever', () => {
+  const gate = createFrameGate();
+  assert.equal(gate(0, true, undefined), 'wait');
+  assert.equal(gate(2000, true, undefined), 'stalled');
+  assert.equal(gate(2200, true, 1), 'process');
+  assert.equal(gate(4000, true, 1), 'wait');
+  assert.equal(gate(4100, true, 2), 'process');
+  assert.equal(gate(4200, true, undefined), 'wait');
+});
 
 test('hiding the tab cancels pending camera permission and releases a late stream', async () => {
   const originals = new Map();

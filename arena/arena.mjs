@@ -178,11 +178,13 @@ function notifyRune(message) {
 const handCamera = createHandCamera(handPreview, {
   shouldTrack: isPlaying,
   onStatus(state, message) {
+    const lostCamera = state === 'off' && webcamState === 'ready' && isPlaying();
     webcamState = state;
     cameraButton.textContent = state === 'off' ? 'Enable webcam' : 'Disable webcam';
     cameraStatus.textContent = state === 'ready' ? 'Webcam ready for gestures and runes.'
       : message === 'Camera off' ? cameraInstructions : message;
-    if (state === 'off') resetGesture();
+    if (lostCamera) pauseRun();
+    else if (state === 'off') resetGesture();
     updateBarrierHud();
   },
   onFrame(result, now) {

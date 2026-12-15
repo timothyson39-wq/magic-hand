@@ -1,6 +1,27 @@
 const packageUrl = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.32';
 const modelUrl = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
 
+const stallTimeoutMs = 2000;
+
+// Only video time matters here. A live feed without a visible hand is healthy.
+export function createFrameGate() {
+  let lastVideoTime;
+  let waitingSince;
+  return (now, tracking, videoTime) => {
+    if (!tracking) {
+      waitingSince = undefined;
+      return 'wait';
+    }
+    if (Number.isFinite(videoTime) && videoTime !== lastVideoTime) {
+      lastVideoTime = videoTime;
+      waitingSince = now;
+      return 'process';
+    }
+    waitingSince ??= now;
+    return now - waitingSince >= stallTimeoutMs ? 'stalled' : 'wait';
+  };
+}
+
 export function createHandCamera(video, { onFrame, onStatus, shouldTrack = () => true }) {
   let stream;
   let tracker;
@@ -62,14 +83,20 @@ export function createHandCamera(video, { onFrame, onStatus, shouldTrack = () =>
       }
       tracker = loadedTracker;
       onStatus('ready', 'Looking for a hand');
-      let lastVideoTime = -1;
+      const gate = createFrameGate();
       function frame(now) {
+        if (activeSession !== session) return;
         try {
-          if (shouldTrack() && video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && video.currentTime !== lastVideoTime) {
-            lastVideoTime = video.currentTime;
+          const current = video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA ? video.currentTime : undefined;
+          const action = gate(now, shouldTrack(), current);
+          if (action === 'stalled') {
+            stop('Camera frames stopped arriving. Restart the camera to resume tracking.');
+            return;
+          }
+          if (action === 'process') {
             onFrame(tracker.detectForVideo(video, now), now);
           }
-          animation = requestAnimationFrame(frame);
+          if (activeSession === session) animation = requestAnimationFrame(frame);
         } catch {
           stop('Tracking stopped unexpectedly. Try restarting the camera.');
         }
