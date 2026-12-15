@@ -16,6 +16,7 @@ const files = new Map([
   ['/arena/swordsman-model.mjs', ['../arena/swordsman-model.mjs', 'text/javascript']],
   ['/arena/fireball.mjs', ['../arena/fireball.mjs', 'text/javascript']],
   ['/arena/survival.mjs', ['../arena/survival.mjs', 'text/javascript']],
+  ['/arena/run-history.mjs', ['../arena/run-history.mjs', 'text/javascript']],
 ]);
 const port = Number(process.env.MAGIC_HAND_LAB_PORT || 4173);
 

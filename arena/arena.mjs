@@ -1,16 +1,23 @@
-import { arena, lookWithMouse, movePlayer } from './movement.mjs';
-import { advanceEncounter, castBarrier, createEncounter, duel, keepPlayerClear } from './swordsman.mjs';
+import { arena, createMouseLook, movePlayer } from './movement.mjs';
+import { advanceEncounter, castBarrier, castBurst, duel, moveAroundEnemies } from './swordsman.mjs';
 import { createSwordsmanModel } from './swordsman-model.mjs';
 import { createHandCamera } from '../hand-camera.mjs';
 import { classifyPose, createLabDetector } from '../gesture.mjs';
 import { createRuneTrail } from '../rune-trail.mjs';
-import { advanceFireball, releaseFireball } from './fireball.mjs';
-import { clearWave, collectCoins, createRun, startNextWave } from './survival.mjs';
+import { advanceFireballs, castFireball } from './fireball.mjs';
+import {
+  collectCoins, createRun, defeatSwordsman, recordCombatTime, startNextWave, maxSwordsmenPerWave,
+  castBlink, cycleSlot, spellKey, spendSelectedSpell, storeSpell,
+} from './survival.mjs';
+import { arenaAccount, completedRun, saveCompletedRun } from './run-history.mjs';
 
 const canvas = document.querySelector('#arena');
 const enter = document.querySelector('#enter');
 const entry = document.querySelector('#entry');
 const status = document.querySelector('#status');
+const saveStatus = document.querySelector('#save-status');
+const retrySave = document.querySelector('#retry-save');
+const accountLink = document.querySelector('#account-link');
 const controls = document.querySelector('#controls');
 const reticle = document.querySelector('#reticle');
 const health = document.querySelector('#health');
@@ -18,7 +25,12 @@ const hud = document.querySelector('#hud');
 const runScore = document.querySelector('#run-score');
 const wavePrompt = document.querySelector('#wave-prompt');
 const shield = document.querySelector('#shield');
+const blinkFlash = document.querySelector('#blink-flash');
 const barrierStatus = document.querySelector('#barrier');
+const burstIcon = document.querySelector('#burst');
+const burstTime = document.querySelector('#burst-time');
+const burstRing = document.querySelector('#burst-ring');
+const burstResult = document.querySelector('#burst-result');
 const runeStatus = document.querySelector('#rune');
 const cameraButton = document.querySelector('#camera-toggle');
 const cameraStatus = document.querySelector('#camera-status');
@@ -31,20 +43,43 @@ const readyText = 'Use WASD to dodge when the Swordsman raises its sword. Press 
 const movementKeys = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD']);
 const pressed = new Set();
 const releaseKeys = () => pressed.clear();
+const mouseLook = createMouseLook();
 let position = { x: 0, z: -5 };
 let rotation = { yaw: 0, pitch: 0 };
-let enemy = createEncounter();
 let run = createRun();
-let storedFireball = false;
-let fireball;
+let account;
+let runId;
+let pendingRun;
+const slotBar = document.querySelector('#slots');
+const slotViews = run.slots.map((_, index) => {
+  const item = document.createElement('li');
+  const number = document.createElement('kbd');
+  number.textContent = index + 1;
+  const label = document.createElement('span');
+  item.append(number, label);
+  slotBar.append(item);
+  return { item, label };
+});
+
+function updateSlots() {
+  slotViews.forEach(({ item, label }, index) => {
+    label.textContent = run.slots[index] || 'Empty';
+    item.classList.toggle('filled', Boolean(run.slots[index]));
+    item.classList.toggle('heal', run.slots[index] === 'Heal');
+    item.classList.toggle('blink', run.slots[index] === 'Blink');
+    item.setAttribute('aria-current', String(index === run.selected));
+  });
+}
+updateSlots();
 let dragMode = false;
 let dragPointer;
 const isLocked = () => document.pointerLockElement === canvas;
-const isPlaying = () => enemy.health > 0 && (isLocked() || dragMode);
+const isPlaying = () => run.health > 0 && (isLocked() || dragMode);
 const cameraInstructions = 'Enable the webcam for spells. Camera frames stay on this device.';
-const runePhaseLabels = { aiming: 'Hold still to start the rune', drawing: 'Draw down, then right', paused: 'Tracking paused · return to the trail' };
+const runePhaseLabels = { aiming: 'Hold still to start the rune', drawing: 'L Fireball · V Heal · → Blink', paused: 'Tracking paused · return to the trail' };
 let webcamState = 'off';
 let barrierReady = false;
+let burstArmed = false;
 let handVisible = false;
 let detectGesture = createLabDetector();
 let runePhase;
@@ -53,7 +88,7 @@ const handCamera = createHandCamera(handPreview, {
   onStatus(state, message) {
     webcamState = state;
     cameraButton.textContent = state === 'off' ? 'Enable webcam' : 'Disable webcam';
-    cameraStatus.textContent = state === 'ready' ? 'Webcam ready for Barrier and Fireball.'
+    cameraStatus.textContent = state === 'ready' ? 'Webcam ready for gestures and runes.'
       : message === 'Camera off' ? cameraInstructions : message;
     if (state === 'off') resetGesture();
     updateBarrierHud();
@@ -62,15 +97,20 @@ const handCamera = createHandCamera(handPreview, {
     if (!isPlaying()) return;
     const pose = classifyPose(result.worldLandmarks[0]);
     const tip = result.landmarks[0]?.[8];
-    const gesture = detectGesture(pose, now, tip && { x: 1 - tip.x, y: tip.y });
+    const gesture = detectGesture(pose, now, tip && { x: 1 - tip.x, y: tip.y },
+      run.phase === 'combat' && run.burstLeft === 0);
     handVisible = pose !== 'missing';
     barrierReady = gesture.barrier.ready;
-    if (gesture.barrier.cast) enemy = castBarrier(enemy);
+    burstArmed = Boolean(gesture.burstArmed);
+    if (gesture.burst) run = castBurst(run, position);
+    if (gesture.barrier.cast) run = castBarrier(run);
     runePhase = gesture.phase;
     drawTrail(gesture.stroke);
     if (gesture.result === 'matched') {
-      runeNotice = '';
-      storedFireball = true;
+      const index = run.slots.indexOf(null);
+      run = storeSpell(run, gesture.spell);
+      runeNotice = index < 0 ? 'All five slots full' : gesture.spell + ' stored in slot ' + (index + 1);
+      updateSlots();
     } else if (gesture.result) {
       runeNotice = gesture.result === 'canceled' ? 'Rune canceled' : 'Rune not recognized';
     }
@@ -80,44 +120,95 @@ const handCamera = createHandCamera(handPreview, {
 function resetGesture() {
   detectGesture = createLabDetector();
   barrierReady = false;
+  burstArmed = false;
   handVisible = false;
   runePhase = undefined;
   drawTrail(null);
 }
 
+function updateBurstHud() {
+  const showResult = run.burst && duel.burstCooldown - run.burstLeft < 1.4;
+  burstResult.hidden = !showResult;
+  if (showResult) {
+    const hits = run.burst.hits;
+    const message = hits === 0 ? 'Arcane Burst · No enemies in range'
+      : 'Arcane Burst · ' + hits + (hits === 1 ? ' enemy hit' : ' enemies hit');
+    if (burstResult.textContent !== message) burstResult.textContent = message;
+  }
+  const state = run.burstLeft > 0 ? 'cooling' : webcamState !== 'ready' || run.phase !== 'combat'
+    ? 'inactive' : burstArmed ? 'armed' : 'ready';
+  const label = state === 'cooling' ? (Math.ceil(run.burstLeft * 10) / 10).toFixed(1) + 's'
+    : state === 'inactive' ? 'Burst' : state === 'armed' ? 'Open' : 'Ready';
+  if (burstIcon.dataset.state !== state) burstIcon.dataset.state = state;
+  if (burstTime.textContent !== label) burstTime.textContent = label;
+  const offset = String(Math.round(100 * run.burstLeft / duel.burstCooldown));
+  if (burstRing.getAttribute('stroke-dashoffset') !== offset) burstRing.setAttribute('stroke-dashoffset', offset);
+}
+
 function updateBarrierHud() {
   const playing = isPlaying();
-  shield.hidden = !playing || enemy.barrierLeft <= 0;
+  if (playing) updateBurstHud();
+  const blocked = run.enemies.some(enemy => enemy.blocked);
+  shield.hidden = !playing || run.barrierLeft <= 0;
   handView.hidden = !playing || webcamState !== 'ready';
-  barrierStatus.hidden = !playing || (webcamState !== 'ready' && shield.hidden && !enemy.blocked);
-  runeStatus.hidden = !playing || (webcamState !== 'ready' && !storedFireball && !fireball && !runeNotice);
-  const message = enemy.barrierLeft > 0 ? 'Barrier active'
-    : enemy.blocked ? 'Barrier blocked the swing'
+  barrierStatus.hidden = !playing || (webcamState !== 'ready' && shield.hidden && !blocked);
+  runeStatus.hidden = !playing || (!runePhase && !runeNotice);
+  const message = run.barrierLeft > 0 ? 'Barrier active'
+    : blocked ? 'Barrier blocked the swing'
+    : burstArmed && run.burstLeft === 0 && run.phase === 'combat' ? 'Open your palm for Arcane Burst'
     : barrierReady ? 'Barrier ready · close your fist'
     : handVisible ? 'Open your palm to ready Barrier'
     : 'Show one hand to the camera';
   if (barrierStatus.textContent !== message) barrierStatus.textContent = message;
-  const slot = storedFireball ? 'Fireball stored · left-click' : 'Fireball slot empty';
-  const runeMessage = runePhaseLabels[runePhase] || (runeNotice ? runeNotice + ' · ' + slot : slot);
+  const runeMessage = runePhaseLabels[runePhase] || runeNotice;
   if (runeStatus.textContent !== runeMessage) runeStatus.textContent = runeMessage;
 }
 
 function fireStoredSpell() {
-  if (!isPlaying() || run.phase !== 'combat' || fireball || runePhase) return;
-  const released = releaseFireball(storedFireball, position, rotation);
-  if (!released) return;
-  fireball = released;
-  storedFireball = false;
+  if (!isPlaying() || runePhase) return;
+  if (run.slots[run.selected] === 'Blink') {
+    const next = castBlink(run, position, rotation.yaw);
+    if (next.run === run) {
+      runeNotice = 'Path blocked · Blink kept';
+      return;
+    }
+    run = next.run;
+    position = next.position;
+    updateSlots();
+    runeNotice = 'Blink cast';
+    blinkFlash.animate([{ opacity: 1 }, { opacity: 0 }], 240);
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      canvas.animate([{ transform: 'scale(1.07)' }, { transform: 'scale(1)' }],
+        { duration: 180, easing: 'ease-out' });
+    }
+    return;
+  }
+  if (run.slots[run.selected] === 'Heal') {
+    const before = run.health;
+    run = spendSelectedSpell(run);
+    runeNotice = run.health === before ? 'Full health · Heal kept' : 'Heal +' + (run.health - before) + ' HP';
+    health.textContent = 'Health ' + run.health + ' / ' + duel.health;
+    updateSlots();
+    return;
+  }
+  if (run.phase !== 'combat') return;
+  const next = castFireball(run, position, rotation);
+  if (next === run) {
+    runeNotice = 'Slot ' + (run.selected + 1) + ' is empty';
+    return;
+  }
+  run = next;
+  updateSlots();
   runeNotice = 'Fireball cast';
 }
 
 function updateRunHud() {
-  const score = 'Wave ' + run.wave + ' · Score ' + run.score;
+  const score = 'Wave ' + run.wave + ' · Score ' + run.score + ' · Enemies left ' + run.enemies.length;
   if (runScore.textContent !== score) runScore.textContent = score;
   wavePrompt.hidden = run.phase !== 'prepare';
   if (wavePrompt.hidden) return;
-  const coinPending = run.coins.some(coin => coin.id === run.wave);
-  const prompt = (coinPending ? 'Wave cleared. Walk over the coin. ' : 'Wave cleared. ')
+  const coinPending = run.coins.some(coin => coin.wave === run.wave);
+  const prompt = (coinPending ? 'Wave cleared. Collect the remaining coins. ' : 'Wave cleared. ')
     + 'Press N when ready for wave ' + (run.wave + 1) + '.';
   if (wavePrompt.textContent !== prompt) wavePrompt.textContent = prompt;
 }
@@ -129,6 +220,43 @@ function finishEncounter(message) {
   status.textContent = message;
   enter.textContent = 'Restart arena';
   updateControls();
+  if (account?.signedIn) {
+    pendingRun = completedRun(runId, run);
+    saveResult();
+  }
+}
+
+async function saveResult() {
+  enter.disabled = true;
+  retrySave.hidden = true;
+  saveStatus.hidden = false;
+  saveStatus.textContent = 'Saving run…';
+
+  let outcome;
+  try {
+    outcome = await saveCompletedRun(pendingRun, account.csrf);
+  } catch {
+    outcome = 'retry';
+  }
+
+  if (outcome === 'saved') {
+    saveStatus.textContent = 'Run saved to your private history.';
+    pendingRun = undefined;
+  } else if (outcome === 'signed-out') {
+    saveStatus.textContent = 'Your session changed. Sign in again before starting another saved run.';
+    account = { signedIn: false };
+    updateAccountLink();
+  } else {
+    saveStatus.textContent = 'Could not save this run. Retry before starting another run.';
+    retrySave.hidden = false;
+  }
+  enter.disabled = false;
+}
+
+function updateAccountLink() {
+  accountLink.hidden = !account;
+  accountLink.href = account?.signedIn ? '/history' : '/login';
+  accountLink.textContent = account?.signedIn ? 'Private run history' : 'Sign in to save runs';
 }
 
 function buildRoom(babylon, scene) {
@@ -172,6 +300,53 @@ function buildRoom(babylon, scene) {
   }
   const joints = babylon.MeshBuilder.CreateLineSystem('floor joints', { lines }, scene);
   joints.color = babylon.Color3.FromHexString('#596453');
+}
+
+function createBurstView(babylon, scene) {
+  // Two ripples at different heights keep the wave visible when aiming straight ahead.
+  const rings = [1.12, 0.76, 0.08].map((height, index) => {
+    const mesh = babylon.MeshBuilder.CreateTorus('burst ripple', {
+      diameter: 2, thickness: index === 0 ? 0.038 : 0.022, tessellation: 48,
+    }, scene);
+    const glow = new babylon.StandardMaterial('arcane light', scene);
+    glow.disableLighting = true;
+    glow.emissiveColor = babylon.Color3.FromHexString(index === 0 ? '#e2c2ff' : '#b780ff');
+    mesh.material = glow;
+    mesh.isPickable = false;
+    return { mesh, glow, height, delay: index * 0.055 };
+  });
+  return (run) => {
+    const age = duel.burstCooldown - run.burstLeft;
+    for (const { mesh, glow, height, delay } of rings) {
+      const time = age - delay;
+      const visible = Boolean(run.health && run.burst && time >= 0 && time < 0.56);
+      mesh.setEnabled(visible);
+      if (!visible) continue;
+      const radius = duel.burstRadius * (1 - (1 - Math.min(1, time / 0.36)) ** 2);
+      mesh.position.set(run.burst.x, height, run.burst.z);
+      mesh.scaling.set(radius, 1, radius);
+      glow.alpha = Math.min(1, (0.56 - time) / 0.26);
+    }
+  };
+}
+
+function createFireballView(babylon, scene) {
+  const meshes = [];
+  const ember = new babylon.StandardMaterial('fireball glow', scene);
+  ember.emissiveColor = babylon.Color3.FromHexString('#ff7724');
+  ember.diffuseColor = babylon.Color3.FromHexString('#ffbd56');
+  return (shots) => {
+    while (meshes.length < shots.length) {
+      const mesh = babylon.MeshBuilder.CreateSphere('fireball', { diameter: 0.32, segments: 8 }, scene);
+      mesh.material = ember;
+      meshes.push(mesh);
+    }
+    meshes.forEach((mesh, index) => {
+      const shot = shots[index];
+      mesh.setEnabled(Boolean(shot));
+      if (shot) mesh.position.set(shot.position.x, shot.position.y, shot.position.z);
+    });
+  };
 }
 
 function createCoinView(babylon, scene) {
@@ -221,6 +396,7 @@ function updateControls() {
   exitHint.textContent = dragMode ? 'Pause' : 'Release mouse';
   if (!playing) {
     releaseKeys();
+    mouseLook.reset();
     resetGesture();
     enter.focus();
   }
@@ -229,24 +405,28 @@ function updateControls() {
 
 function enableDragLook() {
   if (isLocked()) return;
+  mouseLook.reset();
   dragMode = true;
   updateControls();
 }
 
 async function requestPointerLock() {
-  if (!enemy.health) {
-    enemy = createEncounter();
+  if (!run.health) {
     run = createRun();
-    fireball = null;
-    storedFireball = false;
+    updateSlots();
     runeNotice = '';
+    pendingRun = undefined;
+    runId = undefined;
+    saveStatus.hidden = true;
+    retrySave.hidden = true;
     position = { x: 0, z: -5 };
     rotation = { yaw: 0, pitch: 0 };
     status.textContent = readyText;
-    health.textContent = 'Health ' + enemy.health + ' / ' + duel.health;
+    health.textContent = 'Health ' + run.health + ' / ' + duel.health;
     updateRunHud();
     enter.textContent = 'Enter arena';
   }
+  if (account?.signedIn && !runId) runId = crypto.randomUUID();
   if (typeof canvas.requestPointerLock !== 'function') {
     enableDragLook();
     return;
@@ -259,6 +439,7 @@ async function requestPointerLock() {
 }
 
 async function start() {
+  const accountRequest = arenaAccount();
   try {
     const babylon = await loadBabylon();
     if (!babylon.Engine.isSupported()) {
@@ -275,28 +456,25 @@ async function start() {
     const camera = new babylon.UniversalCamera('player view', new babylon.Vector3(position.x, arena.eyeHeight, position.z), scene);
     camera.minZ = 0.08;
     buildRoom(babylon, scene);
-    const renderSwordsman = createSwordsmanModel(babylon, scene);
+    const models = Array.from({ length: maxSwordsmenPerWave }, () => createSwordsmanModel(babylon, scene));
     const renderCoins = createCoinView(babylon, scene);
-    renderSwordsman(enemy);
-    const fireballMesh = babylon.MeshBuilder.CreateSphere('fireball', { diameter: 0.32, segments: 8 }, scene);
-    const ember = new babylon.StandardMaterial('fireball glow', scene);
-    ember.emissiveColor = babylon.Color3.FromHexString('#ff7724');
-    ember.diffuseColor = babylon.Color3.FromHexString('#ffbd56');
-    fireballMesh.material = ember;
-    fireballMesh.setEnabled(false);
+    const renderFireballs = createFireballView(babylon, scene);
+    const renderBurst = createBurstView(babylon, scene);
 
     enter.addEventListener('click', requestPointerLock);
+    retrySave.addEventListener('click', saveResult);
     cameraButton.addEventListener('click', () => {
       if (webcamState === 'off') handCamera.start();
       else handCamera.stop();
     });
     document.addEventListener('pointerlockchange', () => {
+      mouseLook.reset(isLocked());
       if (isLocked()) dragMode = false;
       updateControls();
     });
     document.addEventListener('pointerlockerror', enableDragLook);
     document.addEventListener('mousemove', event => {
-      if (isLocked()) rotation = lookWithMouse(rotation, event.movementX, event.movementY);
+      if (isLocked()) mouseLook.queue(event.movementX, event.movementY);
     });
     canvas.addEventListener('pointerdown', event => {
       if (event.button !== 0) return;
@@ -312,7 +490,7 @@ async function start() {
       if (!dragMode || dragPointer?.id !== event.pointerId) return;
       const dx = event.clientX - dragPointer.x;
       const dy = event.clientY - dragPointer.y;
-      rotation = lookWithMouse(rotation, dx, dy);
+      mouseLook.queue(dx, dy);
       dragPointer = { id: event.pointerId, x: event.clientX, y: event.clientY, travel: dragPointer.travel + Math.hypot(dx, dy) };
     });
     canvas.addEventListener('pointerup', event => {
@@ -321,7 +499,27 @@ async function start() {
     canvas.addEventListener('lostpointercapture', () => {
       dragPointer = undefined;
     });
+    window.addEventListener('wheel', event => {
+      if (!isPlaying() || event.ctrlKey || !event.deltaY) return;
+      event.preventDefault();
+      run = cycleSlot(run, event.deltaY);
+      runeNotice = '';
+      updateSlots();
+    }, { passive: false });
     window.addEventListener('keydown', event => {
+      if (isPlaying() && !event.ctrlKey && !event.altKey && !event.metaKey) {
+        const action = spellKey(event);
+        if (action !== null) {
+          event.preventDefault();
+          if (action === 'cast') fireStoredSpell();
+          else if (typeof action === 'number') {
+            run = { ...run, selected: action };
+            runeNotice = '';
+            updateSlots();
+          }
+          return;
+        }
+      }
       if (dragMode && event.code === 'Escape') {
         if (dragPointer) canvas.releasePointerCapture(dragPointer.id);
         dragMode = false;
@@ -330,7 +528,7 @@ async function start() {
       }
       if (isPlaying() && event.code === 'KeyN' && !event.repeat && run.phase === 'prepare') {
         event.preventDefault();
-        ({ run, enemy } = startNextWave(run, position, enemy));
+        run = startNextWave(run, position);
         updateRunHud();
         return;
       }
@@ -339,7 +537,11 @@ async function start() {
       pressed.add(event.code);
     });
     window.addEventListener('keyup', event => pressed.delete(event.code));
-    window.addEventListener('blur', releaseKeys);
+    window.addEventListener('blur', () => {
+      releaseKeys();
+      mouseLook.reset(isLocked());
+    });
+    window.addEventListener('focus', () => mouseLook.reset(isLocked()));
     window.addEventListener('resize', () => engine.resize());
 
     engine.runRenderLoop(() => {
@@ -347,41 +549,38 @@ async function start() {
         const forward = Number(pressed.has('KeyW')) - Number(pressed.has('KeyS'));
         const right = Number(pressed.has('KeyD')) - Number(pressed.has('KeyA'));
         const seconds = Math.min(engine.getDeltaTime() / 1000, 0.05);
+        rotation = mouseLook.apply(rotation, seconds);
         const moved = movePlayer(position, rotation.yaw, forward, right, seconds);
-        position = run.phase === 'combat' ? keepPlayerClear(position, moved, enemy) : moved;
+        position = moveAroundEnemies(position, moved, run.enemies);
         camera.position.set(position.x, arena.eyeHeight, position.z);
         camera.rotation.set(rotation.pitch, rotation.yaw, 0);
-        const previousHealth = enemy.health;
-        if (run.phase === 'combat') enemy = advanceEncounter(enemy, position, seconds);
-        else if (enemy.barrierLeft > 0) enemy = { ...enemy, barrierLeft: Math.max(0, enemy.barrierLeft - seconds) };
+        const previousHealth = run.health;
+        run = recordCombatTime(run, seconds);
+        run = advanceEncounter(run, position, seconds);
         updateBarrierHud();
-        if (enemy.health !== previousHealth) health.textContent = 'Health ' + enemy.health + ' / ' + duel.health;
-        if (!enemy.health) {
-          fireball = null;
+        if (run.health !== previousHealth) health.textContent = 'Health ' + run.health + ' / ' + duel.health;
+        if (!run.health) {
+          run = { ...run, fireballs: [] };
           finishEncounter('Run ended at wave ' + run.wave + '. Final score: ' + run.score + '.');
-        } else if (fireball) {
-          const impact = advanceFireball(fireball, enemy, seconds);
-          fireball = impact.projectile;
-          if (impact.hit) {
-            run = clearWave(run, enemy);
-            runeNotice = '';
-          } else if (!fireball) {
-            runeNotice = 'Fireball missed';
+        } else if (run.fireballs.length) {
+          const before = run.defeated;
+          run = advanceFireballs(run, seconds);
+          if (!run.fireballs.length && runeNotice === 'Fireball cast') {
+            runeNotice = run.defeated > before ? '' : 'Fireball missed';
           }
         }
-        if (enemy.health) run = collectCoins(run, position);
+        if (run.health) run = collectCoins(run, position);
         updateRunHud();
         renderCoins(run.coins, seconds);
       }
-      renderSwordsman(enemy, run.phase === 'combat');
-      fireballMesh.setEnabled(Boolean(fireball));
-      if (fireball) {
-        const { x, y, z } = fireball.position;
-        fireballMesh.position.set(x, y, z);
-      }
+      models.forEach((render, index) => render(run.enemies[index], index < run.enemies.length));
+      renderFireballs(run.fireballs);
+      renderBurst(run);
       scene.render();
     });
     await scene.whenReadyAsync();
+    account = await accountRequest;
+    updateAccountLink();
     status.textContent = readyText;
     enter.disabled = false;
   } catch {

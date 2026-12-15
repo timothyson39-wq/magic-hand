@@ -1,11 +1,42 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { advanceFireball, releaseFireball } from './fireball.mjs';
+import { advanceFireball, advanceFireballs, castFireball, releaseFireball } from './fireball.mjs';
 import { createLabDetector } from '../lab/gesture.mjs';
-import { createEncounter } from './swordsman.mjs';
+import { createRun, cycleSlot, storeSpell } from './survival.mjs';
+const { enemies } = createRun();
 
 const player = { x: 0, z: -5 };
 const aim = { yaw: 0, pitch: 0 };
+
+test('two stored Fireballs fly independently and defeat different enemies in one frame', () => {
+  let run = storeSpell(storeSpell(createRun(), 'Fireball'), 'Fireball');
+  run.enemies = [{ x: 0, z: 1 }, { x: 6, z: -5 }];
+  run = castFireball(run, player, aim);
+  assert.equal(castFireball(run, player, aim), run);
+  run = advanceFireballs(run, 0.02);
+  run = castFireball(cycleSlot(run, 1), player, { yaw: Math.PI / 2, pitch: 0 });
+  assert.equal(run.fireballs.length, 2);
+  assert.ok(run.slots.every(slot => slot === null));
+  run = advanceFireballs(run, 0.42);
+  assert.ok(run.fireballs[0].position.z > 0);
+  assert.ok(run.fireballs[1].position.x > 5);
+  run = advanceFireballs(run, 0.05);
+  assert.equal(run.defeated, 2);
+  assert.equal(run.coins.length, 2);
+  assert.equal(run.phase, 'prepare');
+  assert.deepEqual(run.fireballs, []);
+});
+
+test('overlapping shots never double-count a defeat, and leftover shots clear at wave end', () => {
+  const shot = releaseFireball(true, player, aim);
+  let run = { ...createRun(), enemies: [{ x: 0, z: -2 }, { x: 0, z: 1 }], fireballs: [shot, shot, shot] };
+  run = advanceFireballs(run, 0.25);
+  assert.equal(run.coins.length, 1);
+  assert.equal(run.fireballs.length, 2);
+  run = advanceFireballs(run, 0.25);
+  assert.equal(run.coins.length, 2);
+  assert.equal(run.fireballs.length, 0);
+});
 
 test('the captured L can supply a Fireball and finishing it suppresses Barrier', () => {
   const gesture = createLabDetector();
@@ -19,7 +50,7 @@ test('the captured L can supply a Fireball and finishing it suppresses Barrier',
   assert.equal(completed.result, 'matched');
   assert.equal(completed.barrier.cast, false);
   const projectile = releaseFireball(completed.result === 'matched', player, aim);
-  assert.deepEqual(advanceFireball(projectile, createEncounter(), 0.9), { projectile: null, hit: true });
+  assert.deepEqual(advanceFireball(projectile, enemies, 0.9), { projectile: null, hit: enemies[0] });
 });
 
 test('an empty slot cannot fire, and firing follows horizontal and vertical aim', () => {
@@ -32,8 +63,15 @@ test('an empty slot cannot fire, and firing follows horizontal and vertical aim'
 
 test('a shot past the swordsman misses and stops at the arena boundary', () => {
   const projectile = releaseFireball(true, { x: 2, z: -5 }, aim);
-  const inFlight = advanceFireball(projectile, createEncounter(), 0.8);
-  assert.equal(inFlight.hit, false);
+  const inFlight = advanceFireball(projectile, enemies, 0.8);
+  assert.equal(inFlight.hit, null);
   assert.ok(inFlight.projectile);
-  assert.deepEqual(advanceFireball(inFlight.projectile, createEncounter(), 0.6), { projectile: null, hit: false });
+  assert.deepEqual(advanceFireball(inFlight.projectile, enemies, 0.6), { projectile: null, hit: null });
+});
+
+test('a Fireball hits only the closest enemy along its path regardless of array order', () => {
+  const near = { x: 0, z: -1 };
+  const targets = [{ x: 0, z: 2 }, near, { x: 3, z: -2 }];
+  const shot = releaseFireball(true, player, aim);
+  assert.equal(advanceFireball(shot, targets, 0.9).hit, near);
 });

@@ -49,7 +49,7 @@ test('an L stores a rune and a palm followed by a fist during drawing cannot cas
   assert.equal(detect('palm', 660).barrier.ready, false);
   detect('fist', 680);
   assert.deepEqual(detect('fist', 780), {
-    barrier: { ready: false, cast: false }, stroke: null, result: 'matched',
+    barrier: { ready: false, cast: false }, stroke: null, result: 'matched', spell: 'Fireball',
   });
   assert.equal(detect('fist', 850).barrier.cast, false);
   detect('palm', 900);
@@ -63,7 +63,7 @@ test('a reversed rune is rejected and tracking loss cancels a drawing', () => {
   drawRune(reject, [...lPath].reverse());
   reject('fist', 560);
   assert.deepEqual(reject('fist', 660), {
-    barrier: { ready: false, cast: false }, stroke: null, result: 'unrecognized',
+    barrier: { ready: false, cast: false }, stroke: null, result: 'unrecognized', spell: null,
   });
 
   const cancel = createLabDetector();
@@ -100,12 +100,73 @@ test('accepts a tilted L with a short bottom leg and a rounded turn', () => {
   drawRune(detect, [[0.28, 0.2], [0.31, 0.28], [0.34, 0.36], [0.38, 0.44], [0.41, 0.46], [0.45, 0.458], [0.5, 0.46]]);
   detect('fist', 560);
   assert.deepEqual(detect('fist', 660), {
-    barrier: { ready: false, cast: false }, stroke: null, result: 'matched',
+    barrier: { ready: false, cast: false }, stroke: null, result: 'matched', spell: 'Fireball',
   });
+});
+
+test('a V and a rounded uneven V store Heal without triggering Barrier', () => {
+  for (const path of [
+    [[0.2, 0.2], [0.3, 0.35], [0.4, 0.5], [0.5, 0.35], [0.6, 0.2]],
+    [[0.2, 0.2], [0.26, 0.34], [0.32, 0.47], [0.36, 0.49], [0.41, 0.46], [0.53, 0.3]],
+  ]) {
+    const detect = createLabDetector();
+    drawRune(detect, path);
+    detect('fist', 560);
+    assert.deepEqual(detect('fist', 660), {
+      barrier: { ready: false, cast: false }, stroke: null, result: 'matched', spell: 'Heal',
+    });
+  }
+});
+
+test('Heal tolerates a short return, a wide V, a rounded tip and a closing-fist dip', () => {
+  for (const path of [
+    [[0.2, 0.2], [0.29, 0.36], [0.38, 0.5], [0.44, 0.44], [0.5, 0.37]],
+    [[0.1, 0.3], [0.28, 0.4], [0.45, 0.5], [0.63, 0.4], [0.8, 0.3]],
+    [[0.2, 0.2], [0.21, 0.35], [0.22, 0.5], [0.27, 0.495], [0.36, 0.39], [0.45, 0.22]],
+    [[0.2, 0.2], [0.3, 0.35], [0.4, 0.5], [0.5, 0.35], [0.6, 0.2], [0.57, 0.32]],
+    [[0.2, 0.2], [0.35, 0.5], [0.43, 0.36], [0.52, 0.22]],
+  ]) {
+    const detect = createLabDetector();
+    drawRune(detect, path);
+    detect('fist', 560);
+    assert.equal(detect('fist', 660).spell, 'Heal', JSON.stringify(path));
+  }
+});
+
+test('a tilted L with a small upward flick remains Fireball', () => {
+  const detect = createLabDetector();
+  drawRune(detect, [[0.2, 0.2], [0.23, 0.35], [0.26, 0.5], [0.4, 0.49], [0.56, 0.43]]);
+  detect('fist', 560);
+  assert.equal(detect('fist', 660).spell, 'Fireball');
+});
+
+test('a deliberate rightward stroke stores Blink without casting Barrier or Burst', () => {
+  for (const path of [
+    [[0.2, 0.4], [0.3, 0.4], [0.4, 0.4], [0.5, 0.4]],
+    [[0.2, 0.4], [0.29, 0.385], [0.4, 0.415], [0.49, 0.43], [0.56, 0.45]],
+  ]) {
+    const detect = createLabDetector();
+    drawRune(detect, path);
+    detect('fist', 560);
+    assert.deepEqual(detect('fist', 660), {
+      barrier: { ready: false, cast: false }, stroke: null, result: 'matched', spell: 'Blink',
+    });
+  }
+});
+
+test('short drift, reversed and backtracking lines do not store Blink', () => {
+  for (const xs of [[0.2, 0.23, 0.25, 0.29], [0.8, 0.6, 0.5, 0.3], [0.2, 0.45, 0.25, 0.55]]) {
+    const detect = createLabDetector();
+    drawRune(detect, xs.map(x => [x, 0.5]));
+    detect('fist', 560);
+    assert.equal(detect('fist', 660).result, 'unrecognized');
+  }
 });
 
 test('rejects a diagonal and a backtracking scribble', () => {
   const invalidPaths = [
+    [[0.4, 0.2], [0.41, 0.35], [0.4, 0.5], [0.41, 0.35], [0.4, 0.2]],
+    [[0.2, 0.5], [0.3, 0.35], [0.4, 0.2], [0.5, 0.35], [0.6, 0.5]],
     [[0.2, 0.2], [0.25, 0.25], [0.3, 0.3], [0.35, 0.35], [0.4, 0.4]],
     [[0.2, 0.2], [0.2, 0.4], [0.2, 0.25], [0.2, 0.45], [0.33, 0.45], [0.22, 0.45], [0.4, 0.45]],
   ];
@@ -125,6 +186,48 @@ test('an open palm followed by a fist casts once, even with a short transition',
   detect('fist', 480);
   assert.deepEqual(detect('fist', 580), { ready: false, cast: true });
   assert.deepEqual(detect('fist', 700), { ready: false, cast: false });
+});
+
+test('a held fist opens into one Burst, even through a brief pointing pose', () => {
+  const detect = createLabDetector();
+  detect('fist', 0);
+  assert.equal(detect('fist', 250).burstArmed, true);
+  detect('point', 300, { x: 0.5, y: 0.5 });
+  detect('palm', 350);
+  assert.equal(detect('palm', 450).burst, true);
+  assert.ok(!detect('palm', 550).burst);
+  detect('fist', 620);
+  assert.equal(detect('fist', 750).barrier.cast, false);
+});
+
+test('reopening immediately after Barrier or finishing a rune does not cast Burst', () => {
+  const shield = createLabDetector();
+  shield('palm', 0);
+  shield('palm', 100);
+  shield('fist', 200);
+  assert.equal(shield('fist', 300).barrier.cast, true);
+  const rune = createLabDetector();
+  drawRune(rune, lPath);
+  rune('fist', 560);
+  assert.equal(rune('fist', 660).spell, 'Fireball');
+  for (const [detect, time] of [[shield, 300], [rune, 660]]) {
+    assert.ok(!detect('fist', time + 200).burstArmed);
+    detect('palm', time + 250);
+    assert.ok(!detect('palm', time + 350).burst);
+  }
+});
+
+test('losing tracking or entering cooldown disarms Burst and allows Barrier', () => {
+  for (const lost of [true, false]) {
+    const detect = createLabDetector();
+    detect('fist', 0);
+    detect('fist', 250);
+    detect(lost ? 'missing' : 'fist', 300, undefined, lost);
+    detect('palm', 350);
+    const frame = detect('palm', 450);
+    assert.ok(!frame.burst);
+    assert.ok(frame.barrier.ready);
+  }
 });
 
 test('losing the hand or waiting too long cancels the gesture', () => {

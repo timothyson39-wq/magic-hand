@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { arena, lookWithMouse, movePlayer } from './movement.mjs';
+import { arena, createMouseLook, lookWithMouse, movePlayer } from './movement.mjs';
 
 const origin = { x: 0, z: 0 };
 const frame = 0.04;
@@ -35,4 +35,38 @@ test('mouse look turns in the requested direction and stops short of flipping', 
   assert.ok(mouse.yaw > 0 && mouse.pitch < 0);
   const down = lookWithMouse(mouse, 0, 100000);
   assert.ok(down.pitch > 0 && down.pitch < Math.PI / 2);
+});
+
+test('ordinary mouse inputs combine once per frame without delayed drift', () => {
+  const mouse = createMouseLook();
+  const rotation = { yaw: 0, pitch: 0 };
+  mouse.queue(15, -4);
+  mouse.queue(5, -6);
+  const rotated = mouse.apply(rotation, frame);
+  assert.deepEqual(rotated, lookWithMouse(rotation, 20, -10));
+  assert.equal(mouse.apply(rotated, frame), rotated);
+});
+
+test('pointer capture and focus changes discard the first movement and stale input', () => {
+  const mouse = createMouseLook();
+  const rotation = { yaw: 0, pitch: 0 };
+  mouse.queue(30, 0);
+  mouse.reset(true);
+  mouse.queue(0, 0);
+  mouse.queue(144, -20);
+  mouse.queue(12, 0);
+  assert.deepEqual(mouse.apply(rotation, frame), lookWithMouse(rotation, 12, 0));
+});
+
+test('outlier events and queued bursts cannot snap the camera across the arena', () => {
+  const mouse = createMouseLook();
+  const rotation = { yaw: 0, pitch: 0 };
+  mouse.queue(1800, -900);
+  assert.equal(mouse.apply(rotation, frame), rotation);
+
+  for (let index = 0; index < 12; index++) mouse.queue(150, 75);
+  const turned = mouse.apply(rotation, 0.2);
+  close(Math.hypot(turned.yaw, turned.pitch), 0.14);
+  close(turned.yaw, turned.pitch * 2);
+  assert.equal(mouse.apply(turned, frame), turned);
 });

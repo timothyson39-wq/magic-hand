@@ -56,6 +56,9 @@ export function createSwordsmanModel(babylon, scene) {
     if (!visible) return;
     root.position.set(enemy.x, 0, enemy.z);
     root.rotation.y = enemy.yaw;
+    const flash = enemy.phase === 'knockback' ? 1 - enemy.elapsed / duel.burstDuration : 0;
+    armor.emissiveColor.set(0.65 * flash, 0.32 * flash, flash);
+    tunic.emissiveColor.set(0.45 * flash, 0.18 * flash, 0.85 * flash);
     const stride = enemy.phase === 'approach' ? Math.sin(enemy.distanceWalked * 9) * 0.42 : 0;
     rightLeg.rotation.x = stride;
     leftLeg.rotation.x = -stride;

@@ -2,6 +2,8 @@ const fingers = [[5, 6, 7, 8], [9, 10, 11, 12], [13, 14, 15, 16], [17, 18, 19, 2
 const straightThreshold = 0.86;
 const curledThreshold = 0.76;
 const stableDurationMs = 90;
+const burstHoldMs = 220;
+const rearmAfterCastMs = 500;
 const transitionWindowMs = 650;
 const aimDurationMs = 140;
 const aimRadius = 0.025;
@@ -41,22 +43,29 @@ export function createLabDetector() {
   let poseSince;
   let previousPose;
   let lastFistAt = -Infinity;
+  let burstUntil = -Infinity;
+  let nextBurstArm = -Infinity;
+  let nextBarrierArm = -Infinity;
   let runeSince;
   let aimAnchor;
   let aimSince;
   let missingSince;
   let stroke = [];
 
-  return (pose, now, fingertip) => {
+  return (pose, now, fingertip, burstEnabled = true) => {
     if (pose !== previousPose) {
       previousPose = pose;
       poseSince = now;
     }
     const stableFist = pose === 'fist' && now - poseSince >= stableDurationMs;
+    if (!burstEnabled || pose === 'missing') burstUntil = -Infinity;
 
     if (pose === 'missing' || pose === 'palm') lastFistAt = -Infinity;
-    if (runeSince === undefined && pose === 'point' && fingertip && now - lastFistAt <= transitionWindowMs) {
+    // A hand opening into a palm can briefly look like a pointing finger.
+    if (runeSince === undefined && pose === 'point' && fingertip && now - lastFistAt <= transitionWindowMs
+        && (now > burstUntil || now - poseSince >= stableDurationMs)) {
       runeSince = now;
+      burstUntil = -Infinity;
       lastFistAt = -Infinity;
       detectBarrier('missing', now);
     }
@@ -68,15 +77,15 @@ export function createLabDetector() {
         && screenDistance(stroke.at(-1), fingertip) > resumeRadius;
       const canceled = now - runeSince >= drawTimeoutMs || now - missingSince >= trackingGraceMs || jumped;
       if (canceled || stableFist) {
-        const result = !canceled && stableFist
-          ? (matchesRune(stroke) ? 'matched' : 'unrecognized')
-          : 'canceled';
+        const spell = canceled ? null : recognizeRune(stroke);
+        const result = canceled ? 'canceled' : spell ? 'matched' : 'unrecognized';
         runeSince = undefined;
         missingSince = undefined;
         aimAnchor = undefined;
         stroke = [];
         if (stableFist) lastFistAt = now;
-        return { barrier: quietBarrier, stroke: null, result };
+        nextBurstArm = now + rearmAfterCastMs;
+        return { barrier: quietBarrier, stroke: null, result, spell };
       }
       if (pose === 'missing') {
         aimAnchor = undefined;
@@ -100,7 +109,21 @@ export function createLabDetector() {
     }
 
     if (stableFist) lastFistAt = now;
-    return { barrier: detectBarrier(pose, now), stroke: null };
+    if (pose === 'palm' && now - poseSince >= stableDurationMs && now <= burstUntil) {
+      burstUntil = -Infinity;
+      nextBarrierArm = now + rearmAfterCastMs;
+      detectBarrier('missing', now);
+      return { barrier: quietBarrier, stroke: null, burst: true };
+    }
+    const barrier = detectBarrier(now < nextBarrierArm ? 'missing' : pose, now);
+    if (barrier.cast) {
+      burstUntil = -Infinity;
+      nextBurstArm = now + rearmAfterCastMs;
+    }
+    if (burstEnabled && stableFist && now >= nextBurstArm && now - poseSince >= burstHoldMs) {
+      burstUntil = now + transitionWindowMs;
+    }
+    return { barrier, stroke: null, burstArmed: now <= burstUntil };
   };
 }
 
@@ -108,8 +131,54 @@ function screenDistance(start, end) {
   return Math.hypot(end.x - start.x, end.y - start.y);
 }
 
-function matchesRune(stroke) {
-  if (stroke.length < 5) return false;
+function matchesHeal(stroke, distances) {
+  const bottom = stroke.reduce((low, point, i) => point.y > stroke[low].y ? i : low, 0);
+  const total = distances.at(-1);
+  // Ignore short downward hooks as the index finger extends or curls back in.
+  let first = 0;
+  let last = stroke.length - 1;
+  for (let i = 1; i < bottom && distances[i] <= total * 0.18; i++) {
+    if (stroke[i].y < stroke[first].y) first = i;
+  }
+  for (let i = last - 1; i > bottom && total - distances[i] <= total * 0.18; i--) {
+    if (stroke[i].y < stroke[last].y) last = i;
+  }
+  const start = stroke[first];
+  const end = stroke[last];
+  const depth = stroke[bottom].y - Math.min(start.y, end.y);
+  // On a rounded V, the lowest sample may sit to one side of the turn.
+  for (let i = first + 1; i < last; i++) {
+    const tip = stroke[i];
+    if (stroke[bottom].y - tip.y > depth * 0.12) continue;
+    const drop = tip.y - start.y;
+    const rise = tip.y - end.y;
+    const left = tip.x - start.x;
+    const right = end.x - tip.x;
+    // Require a real climb on the right so an L with a small flick stays an L.
+    if (Math.min(drop, rise) < Math.max(minimumRuneLeg, depth * 0.38)) continue;
+    if (end.x - start.x < depth * 0.28) continue;
+    if (left < drop * 0.07 || right < rise * 0.07 || left > drop * 2 || right > rise * 2) continue;
+    if (screenDistance(start, tip) < (distances[i] - distances[first]) * 0.6) continue;
+    if (screenDistance(tip, end) < (distances[last] - distances[i]) * 0.6) continue;
+    return true;
+  }
+  return false;
+}
+
+function matchesBlink(stroke, length) {
+  const start = stroke[0];
+  const end = stroke.at(-1);
+  const width = end.x - start.x;
+  // Require deliberate rightward travel with little curvature or backtracking.
+  if (width < 0.16 || width < length * 0.82) return false;
+  const slope = (end.y - start.y) / width;
+  if (Math.abs(slope) > 0.28) return false;
+  return stroke.every(point =>
+    Math.abs(point.y - start.y - slope * (point.x - start.x)) <= width * 0.14);
+}
+
+function recognizeRune(stroke) {
+  if (stroke.length < 4) return null;
 
   const start = stroke[0];
   const end = stroke.at(-1);
@@ -119,7 +188,9 @@ function matchesRune(stroke) {
     distances.push(distances[index - 1] + length);
   }
 
+  if (matchesHeal(stroke, distances)) return 'Heal';
   const totalLength = distances.at(-1);
+  if (stroke.length < 5) return matchesBlink(stroke, totalLength) ? 'Blink' : null;
   for (let index = 1; index < stroke.length - 1; index++) {
     const corner = stroke[index];
     const down = corner.y - start.y;
@@ -129,9 +200,9 @@ function matchesRune(stroke) {
     if (Math.abs(end.y - corner.y) > right * maximumLegDrift) continue;
     if (screenDistance(start, corner) < distances[index] * minimumLegEfficiency) continue;
     if (screenDistance(corner, end) < (totalLength - distances[index]) * minimumLegEfficiency) continue;
-    return true;
+    return 'Fireball';
   }
-  return false;
+  return matchesBlink(stroke, totalLength) ? 'Blink' : null;
 }
 
 export function createBarrierDetector() {

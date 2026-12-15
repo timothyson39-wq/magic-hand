@@ -1,13 +1,72 @@
+import { createSwordsman, duel } from './swordsman.mjs';
+import { blinkDestination } from './movement.mjs';
+
 const pickupRadius = 0.75;
+export const maxSwordsmenPerWave = 4;
+const slotCount = 5;
+const healAmount = 25;
 
 export function createRun() {
-  return { wave: 1, phase: 'combat', score: 0, coins: [] };
+  return {
+    wave: 1, phase: 'combat', score: 0, defeated: 0, health: duel.health,
+    barrierLeft: 0, burstLeft: 0, enemies: [createSwordsman(0, 3.5, Math.PI)], combatMs: 0, coins: [],
+    slots: Array(slotCount).fill(null), selected: 0,
+    fireballs: [], burst: null,
+  };
 }
 
-export function clearWave(run, enemyPosition) {
+export function storeSpell(run, spell) {
+  const index = run.slots.indexOf(null);
+  if (index < 0) return run;
+  const slots = run.slots.slice();
+  slots[index] = spell;
+  return { ...run, slots };
+}
+
+export function cycleSlot(run, deltaY) {
+  return { ...run, selected: (run.selected + Math.sign(deltaY) + slotCount) % slotCount };
+}
+
+export function spellKey({ code, repeat }) {
+  if (code === 'Space') return repeat ? 'ignore' : 'cast';
+  if (/^(Digit|Numpad)[1-5]$/.test(code)) return Number(code.at(-1)) - 1;
+  return null;
+}
+
+export function spendSelectedSpell(run) {
+  const spell = run.slots[run.selected];
+  if (!spell || !run.health) return run;
+  let health = run.health;
+  if (spell === 'Heal') {
+    if (health >= duel.health) return run;
+    health = Math.min(duel.health, health + healAmount);
+  } else if (spell !== 'Blink' && run.phase !== 'combat') return run;
+  const slots = run.slots.slice();
+  slots[run.selected] = null;
+  return { ...run, slots, health };
+}
+
+export function castBlink(run, position, yaw) {
+  if (!run.health || run.slots[run.selected] !== 'Blink') return { run, position };
+  const landing = blinkDestination(position, yaw, run.enemies, duel.bodyClearance);
+  if (landing === position) return { run, position };
+  return { run: spendSelectedSpell(run), position: landing };
+}
+
+export function recordCombatTime(run, seconds) {
   if (run.phase !== 'combat') return run;
-  const coin = { id: run.wave, x: enemyPosition.x, z: enemyPosition.z };
-  return { ...run, phase: 'prepare', coins: [...run.coins, coin] };
+  return { ...run, combatMs: run.combatMs + seconds * 1000 };
+}
+
+export function defeatSwordsman(run, enemy) {
+  if (!run.enemies.includes(enemy)) return run;
+  const enemies = run.enemies.filter(other => other !== enemy);
+  const defeated = run.defeated + 1;
+  const coin = { id: defeated, wave: run.wave, x: enemy.x, z: enemy.z };
+  return {
+    ...run, enemies, phase: enemies.length ? 'combat' : 'prepare',
+    defeated, coins: [...run.coins, coin],
+  };
 }
 
 export function collectCoins(run, player) {
@@ -17,14 +76,15 @@ export function collectCoins(run, player) {
   return { ...run, coins, score: run.score + run.coins.length - coins.length };
 }
 
-export function startNextWave(run, player, previousEnemy) {
-  if (run.phase !== 'prepare') return { run, enemy: previousEnemy };
-  const facingNorth = player.z >= 0;
-  return {
-    run: { ...run, wave: run.wave + 1, phase: 'combat' },
-    enemy: {
-      ...previousEnemy, x: 0, z: facingNorth ? -5 : 5, yaw: facingNorth ? 0 : Math.PI,
-      phase: 'approach', elapsed: 0, distanceWalked: 0, blocked: false,
-    },
-  };
+export function startNextWave(run, player) {
+  if (run.phase !== 'prepare') return run;
+  const wave = run.wave + 1;
+  const count = Math.min(maxSwordsmenPerWave, 1 + Math.floor(wave / 2));
+  const z = player.z >= 0 ? -5 : 5;
+  const spawnSpacing = 3.5;
+  const enemies = Array.from({ length: count }, (_, index) => {
+    const x = (index - (count - 1) / 2) * spawnSpacing;
+    return createSwordsman(x, z, Math.atan2(player.x - x, player.z - z));
+  });
+  return { ...run, wave, phase: 'combat', enemies };
 }

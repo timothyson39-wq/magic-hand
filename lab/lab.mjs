@@ -12,10 +12,11 @@ const feedback = document.querySelector('#feedback');
 const runeStatus = document.querySelector('#rune-status');
 const castRuneButton = document.querySelector('#cast-rune');
 const poseLabels = { missing: 'Looking for a hand', palm: 'Open palm detected', fist: 'Fist detected', point: 'Index finger detected. Start from a fist to draw.', other: 'Hand detected' };
-const runePhaseLabels = { aiming: 'Hold your fingertip still at the start', drawing: 'Drawing Fireball rune', paused: 'Tracking paused. Return to the end of the stroke.' };
+const runePhaseLabels = { aiming: 'Hold your fingertip still at the start', drawing: 'Drawing rune', paused: 'Tracking paused. Return to the end of the stroke.' };
 
 let detect = createLabDetector();
 let casts = 0;
+let storedSpell;
 
 function showStatus(message) {
   if (status.textContent !== message) status.textContent = message;
@@ -32,36 +33,40 @@ const handCamera = createHandCamera(video, {
   onFrame(result, now) {
     const pose = classifyPose(result.worldLandmarks[0]);
     const tip = result.landmarks[0]?.[8];
-    const { barrier, stroke, phase, result: rune } = detect(pose, now, tip && { x: 1 - tip.x, y: tip.y });
+    const { barrier, stroke, phase, result: rune, spell, burst, burstArmed } = detect(pose, now, tip && { x: 1 - tip.x, y: tip.y });
     drawTrail(stroke);
-    showStatus(phase ? runePhaseLabels[phase] : barrier.ready ? 'Barrier ready' : poseLabels[pose]);
+    showStatus(phase ? runePhaseLabels[phase] : burstArmed ? 'Open palm for Arcane Burst' : barrier.ready ? 'Barrier ready' : poseLabels[pose]);
+    if (burst) feedback.textContent = 'Arcane Burst detected · Barrier casts: ' + casts;
     if (barrier.cast) feedback.textContent = 'Barrier cast! Total: ' + ++casts;
-    if (rune) reportRune(rune);
+    if (rune) reportRune(rune, spell);
   },
 });
 
 function startCamera() {
   detect = createLabDetector();
   casts = 0;
+  storedSpell = null;
   feedback.textContent = 'Barrier casts: 0';
   castRuneButton.disabled = true;
   runeStatus.textContent = 'Rune slot empty';
   handCamera.start();
 }
 
-function reportRune(result) {
+function reportRune(result, spell) {
   if (result === 'matched') {
-    runeStatus.textContent = castRuneButton.disabled ? 'Fireball stored' : 'Rune slot full. Fireball is still stored.';
+    runeStatus.textContent = storedSpell ? spell + ' recognized. Slot still holds ' + storedSpell + '.' : spell + ' stored';
+    storedSpell ??= spell;
     castRuneButton.disabled = false;
   } else {
-    const slot = castRuneButton.disabled ? 'Slot empty.' : 'Fireball is still stored.';
+    const slot = storedSpell ? storedSpell + ' is still stored.' : 'Slot empty.';
     runeStatus.textContent = (result === 'canceled' ? 'Drawing canceled. ' : 'Rune not recognized. ') + slot;
   }
 }
 
 castRuneButton.addEventListener('click', () => {
   castRuneButton.disabled = true;
-  runeStatus.textContent = 'Fireball cast. Rune slot empty.';
+  runeStatus.textContent = storedSpell + ' cast. Rune slot empty.';
+  storedSpell = null;
 });
 startButton.addEventListener('click', startCamera);
 stopButton.addEventListener('click', () => handCamera.stop());

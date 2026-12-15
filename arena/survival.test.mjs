@@ -1,42 +1,57 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createEncounter } from './swordsman.mjs';
-import { clearWave, collectCoins, createRun, startNextWave } from './survival.mjs';
+import { advanceEncounter, duel } from './swordsman.mjs';
+import { collectCoins, createRun, defeatSwordsman, startNextWave } from './survival.mjs';
 
-const drop = { x: 3, z: 2 };
-
-test('clearing a wave drops one coin and scoring requires picking it up', () => {
-  const cleared = clearWave(createRun(), drop);
+test('each enemy drops one coin and scoring requires picking it up', () => {
+  const run = createRun();
+  const [enemy] = run.enemies;
+  const cleared = defeatSwordsman(run, enemy);
   assert.equal(cleared.phase, 'prepare');
   assert.equal(cleared.score, 0);
-  assert.deepEqual(cleared.coins, [{ id: 1, ...drop }]);
-  assert.equal(clearWave(cleared, drop), cleared);
+  assert.deepEqual(cleared.coins, [{ id: 1, wave: 1, x: enemy.x, z: enemy.z }]);
+  assert.equal(defeatSwordsman(cleared, enemy), cleared);
   assert.equal(collectCoins(cleared, { x: 0, z: 0 }), cleared);
-
-  const pickedUp = collectCoins(cleared, { x: 3.4, z: 2 });
+  const pickedUp = collectCoins(cleared, enemy);
   assert.equal(pickedUp.score, 1);
-  assert.deepEqual(pickedUp.coins, []);
-  assert.equal(collectCoins(pickedUp, drop), pickedUp);
+  assert.equal(collectCoins(pickedUp, enemy), pickedUp);
 });
 
-test('waves start only during preparation and keep health, score, and uncollected coins', () => {
-  const enemy = { ...createEncounter(), health: 75, phase: 'recovery', elapsed: 0.4, blocked: true };
-  const active = createRun();
-  assert.deepEqual(startNextWave(active, drop, enemy), { run: active, enemy });
+test('wave two starts together and the surviving enemy keeps its position and attack', () => {
+  const run = { ...createRun(), health: 75 };
+  const player = run.enemies[0];
+  const cleared = collectCoins(defeatSwordsman(run, player), player);
+  let second = startNextWave(cleared, player);
+  assert.equal(second.enemies.length, 2);
+  assert.ok(second.enemies.every(e => e.z < 0));
+  for (let i = 0; i < 62; i++) second = advanceEncounter(second, player, 0.05);
+  const [first, other] = second.enemies;
+  assert.ok(second.enemies.every(e => e.phase === 'wind-up'));
+  const remaining = defeatSwordsman(second, first);
+  assert.equal(remaining.phase, 'combat');
+  assert.deepEqual(remaining.enemies, [other]);
+  assert.equal(startNextWave(remaining, player), remaining);
+  const third = startNextWave(defeatSwordsman(remaining, other), first);
+  assert.equal(third.wave, 3);
+  assert.equal(third.health, 75);
+  assert.equal(third.score, 1);
+  assert.equal(third.coins.length, 2);
+  assert.equal(collectCoins(collectCoins(third, first), other).score, 3);
+});
 
-  const collected = collectCoins(clearWave(active, drop), drop);
-  const second = startNextWave(collected, drop, enemy);
-  assert.equal(second.run.wave, 2);
-  assert.equal(second.run.score, 1);
-  assert.equal(second.enemy.health, 75);
-  assert.equal(second.enemy.phase, 'approach');
-  assert.equal(second.enemy.blocked, false);
-  assert.ok(second.enemy.z < 0);
-
-  const cleared = clearWave(second.run, { x: 1, z: -2 });
-  const third = startNextWave(cleared, { x: 1, z: -2 }, second.enemy);
-  assert.equal(third.run.wave, 3);
-  assert.deepEqual(third.run.coins, [{ id: 2, x: 1, z: -2 }]);
-  assert.ok(third.enemy.z > 0);
-  assert.equal(collectCoins(third.run, { x: 1, z: -2 }).score, 2);
+test('all enemies spawn and approach together with space between them, capped at four', () => {
+  const player = { x: 0, z: -5 };
+  let run = createRun();
+  for (const count of [1, 2, 2, 3, 3, 4, 4, 4]) {
+    assert.equal(run.enemies.length, count);
+    for (let i = 0; i < 80; i++) run = advanceEncounter(run, player, 0.05);
+    for (const enemy of run.enemies) {
+      assert.ok(enemy.distanceWalked > 5);
+      for (const other of run.enemies) {
+        if (enemy !== other) assert.ok(Math.hypot(enemy.x - other.x, enemy.z - other.z) >= duel.bodyClearance - 0.01);
+      }
+      run = defeatSwordsman(run, enemy);
+    }
+    run = startNextWave(run, player);
+  }
 });

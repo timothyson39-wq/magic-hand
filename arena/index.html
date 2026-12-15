@@ -9,13 +9,15 @@
 <body>
   <main>
     <canvas id="arena" aria-label="First-person Magic Hand arena"></canvas>
+    <div id="blink-flash" aria-hidden="true"></div>
     <div id="shield" hidden aria-hidden="true"></div>
     <div id="reticle" hidden aria-hidden="true"></div>
     <div id="hud" hidden>
       <p id="health" role="status">Health 100 / 100</p>
-      <p id="run-score" role="status">Wave 1 · Score 0</p>
+      <p id="run-score" role="status">Wave 1 · Score 0 · Enemies left 1</p>
       <p id="wave-prompt" role="status" hidden></p>
       <p id="barrier" role="status" hidden></p>
+      <p id="burst-result" role="status" hidden></p>
       <p id="rune" role="status" hidden></p>
     </div>
     <div id="hand-view" hidden>
@@ -26,16 +28,37 @@
       <p class="series">Magic Hand</p>
       <h1 id="title">Training Arena</h1>
       <p id="status" role="status">Loading arena…</p>
+      <p id="save-status" role="status" hidden></p>
+      <button id="retry-save" type="button" hidden>Retry save</button>
       <button id="enter" type="button" disabled>Enter arena</button>
       <button id="camera-toggle" type="button">Enable webcam</button>
+      <p><a id="account-link" href="/login" hidden>Sign in to save runs</a></p>
       <p id="camera-status" role="status">Enable the webcam for spells. Camera frames stay on this device.</p>
       <details>
         <summary>How to cast</summary>
         <p><strong>Barrier:</strong> Open palm, then close your fist.</p>
-        <p><strong>Fireball:</strong> Start with a fist, extend your index finger, and hold it still until drawing begins. Draw an L down and right in the preview, then close your fist to store it. Aim and left-click to fire.</p>
+        <p><strong>Arcane Burst:</strong> Hold a fist until the purple icon says Open, then show your palm. Push nearby enemies away. The ring refills in 3 seconds.</p>
+        <p><strong>Fireball:</strong> Start with a fist, extend your index finger, and hold it still until drawing begins. Draw an L down and right in the preview, then close your fist to fill the first empty slot.</p>
+        <p><strong>Heal:</strong> Draw a V down-right then up-right, and close your fist. Restore up to 25 HP, even between waves. At full health you keep the spell.</p>
+        <p><strong>Blink:</strong> Draw a straight line from left to right in the preview and close your fist. Cast to teleport up to 5 meters forward through enemies. Walls stop you.</p>
+        <p>Scroll or press 1–5 to select a slot. Press Space or left-click to cast. Fireball requires combat.</p>
       </details>
     </section>
-    <p id="controls" hidden><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> Move <span>·</span> <span id="look-hint">Mouse Look</span> <span>·</span> <kbd>Esc</kbd> <span id="exit-hint">Release mouse</span></p>
+    <div id="controls" hidden>
+      <div id="spell-bar">
+        <ol id="slots" aria-label="Stored spells"></ol>
+        <div id="burst" aria-label="Arcane Burst" role="group">
+          <svg viewBox="0 0 40 40" aria-hidden="true">
+            <circle cx="20" cy="20" r="18" stroke="#51455f" fill="#231e30" stroke-width="3"/>
+            <circle id="burst-ring" cx="20" cy="20" r="18" pathLength="100" stroke-dasharray="100" transform="rotate(-90 20 20)" stroke="currentColor" stroke-width="3" fill="none"/>
+            <path fill="currentColor" d="M20 5 23 15 30 10 25 17 35 20 25 23 30 30 23 25 20 35 17 25 10 30 15 23 5 20 15 17 10 10 17 15Z"/>
+          </svg>
+          <span id="burst-time">Ready</span>
+        </div>
+      </div>
+      <p><kbd>1–5</kbd> or scroll to select · <kbd>Space</kbd> or left-click to cast</p>
+      <p><kbd>WASD</kbd> Move · <span id="look-hint">Mouse Look</span> · <kbd>Esc</kbd> <span id="exit-hint">Release mouse</span></p>
+    </div>
   </main>
   <script type="module" src="arena.mjs"></script>
 </body>
