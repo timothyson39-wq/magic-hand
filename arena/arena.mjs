@@ -270,13 +270,16 @@ function updateBarrierHud() {
   if (!shield.hidden) barrierStatus.style.setProperty('--remaining', 100 * run.barrierLeft / duel.barrierSeconds + '%');
   barrierStatus.classList.toggle('active', !shield.hidden);
   handView.hidden = !playing || webcamState !== 'ready';
-  barrierStatus.hidden = !playing || (webcamState !== 'ready' && !feedback);
+  const cameraHint = webcamState === 'off' ? 'Webcam off · Press Esc to enable gestures'
+    : webcamState === 'loading' ? 'Loading hand tracking…'
+    : webcamState === 'permission' ? 'Waiting for webcam permission…' : '';
+  barrierStatus.hidden = !playing || (Boolean(runePhase) && !feedback);
   runeStatus.hidden = !playing || (!runePhase && !runeNotice);
-  const message = feedback ? feedback
-    : burstArmed && run.burstLeft === 0 && run.phase === 'combat' ? 'Open your palm for Arcane Burst'
+  const message = feedback || cameraHint || (
+    burstArmed && run.burstLeft === 0 && run.phase === 'combat' ? 'Open your palm for Arcane Burst'
     : barrierReady ? 'Barrier ready · close your fist'
     : handVisible ? 'Open your palm to ready Barrier'
-    : 'Show one hand to the camera';
+    : 'Show one hand to the camera');
   if (barrierStatus.textContent !== message) barrierStatus.textContent = message;
   const runeMessage = runePhase && slotBar.dataset.full === 'true'
     ? 'All slots full · Finish this gesture, then cast a spell'

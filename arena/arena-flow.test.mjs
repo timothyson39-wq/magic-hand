@@ -91,6 +91,9 @@ test('arena boots, shows an incoming attack, pauses on blur and restarts a guest
   assert.equal(get('#sensitivity-value').textContent, '75%');
   get('#enter').click();
   assert.equal(get('#entry').hidden, true);
+  assert.equal(get('#barrier').hidden, false);
+  assert.match(get('#barrier').textContent, /Webcam off.*Esc/);
+  assert.equal(get('#hand-view').hidden, true);
   const press = code => win.dispatchEvent(Object.assign(new Event('keydown'), { code }));
   press('Digit4');
   const slots = get('#slots').children;
@@ -139,6 +142,7 @@ test('arena boots, shows an incoming attack, pauses on blur and restarts a guest
   assert.equal(get('#warnings').children[0].hidden, false);
   win.dispatchEvent(new Event('blur'));
   assert.equal(get('#entry').hidden, false);
+  assert.equal(get('#barrier').hidden, true);
   assert.equal(get('#enter').textContent, 'Resume arena');
   assert.equal(get('#sensitivity').value, '75');
   get('#sensitivity-reset').click();

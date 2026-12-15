@@ -2,6 +2,10 @@
 
 **December 15, 2026.** The [account-enabled Review 2 build](REVIEW-2.md) passed 56 gameplay and gesture checks, 2 wave design comparisons, 9 backend checks and 1 simulated round through sign-out. The earlier guest prototype passed 26 separate checks. Formal recognition and performance trials are planned. The thresholds below are proposed targets.
 
+## Camera and spell guidance
+
+Entering without a webcam shows how to reach the camera control with Esc. Permission and loading states have separate messages. While drawing, the rune instructions take priority over idle palm prompts. The simulated guest flow verifies the camera-off hint, hidden video and pause cleanup without requesting permission. Check the loading and drawing transitions on a real device.
+
 ## Reduced spell effects
 
 The entry and pause menu follows the device's reduced-motion preference until the player overrides it for the tab. Reduced effects remove Blink zoom and flash, impact sparks and Fireball tails. Bolt uses single lines and Burst shows one fixed floor ring. Attack warnings remain visible. The entry test checks system changes and manual override. Compare all four spells visually in both modes on the target laptop.
