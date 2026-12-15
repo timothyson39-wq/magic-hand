@@ -9,7 +9,7 @@ from uuid import uuid4
 from webapp import create_app
 
 
-class RunHistoryTests(unittest.TestCase):
+class AccountTestCase(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
@@ -35,6 +35,8 @@ class RunHistoryTests(unittest.TestCase):
     def save(self, client, data):
         return client.post("/api/runs", json=data, headers={"X-CSRF-Token": self.csrf(client)})
 
+
+class RunHistoryTests(AccountTestCase):
     def test_sign_in_duplicate_username_and_password_hash(self):
         self.register("Aster")
         another_browser = self.app.test_client()
