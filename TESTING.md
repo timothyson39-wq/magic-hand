@@ -2,6 +2,10 @@
 
 **December 15, 2026.** The [account-enabled Review 2 build](REVIEW-2.md) passed 56 gameplay and gesture checks, 2 wave design comparisons, 9 backend checks and 1 simulated round through sign-out. The earlier guest prototype passed 26 separate checks. Formal recognition and performance trials are planned. The thresholds below are proposed targets.
 
+## Fireball trail
+
+Each Fireball has a bright core and four tapering embers. The visual shrinks near the camera and reduced motion hides the tail. Collision size and damage stay the same. Automated checks verify trail direction, taper and launch clearance. Pending visual check — sprint while casting, then strafe to see two independent trails.
+
 ## Lightning Bolt aim preview
 
 With Bolt selected, aiming at an enemy shows a gold target count beside the reticle. The estimate uses current positions and the same first-hit and jump rules as the cast. Tests cover misses, airborne aim, the four-target limit and a moving enemy breaking the chain. Pending visual check — pan across a mixed wave and confirm the count clears after switching slots.

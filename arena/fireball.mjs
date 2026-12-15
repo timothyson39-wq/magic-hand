@@ -42,6 +42,20 @@ export function advanceFireballs(run, seconds) {
   return { ...run, fireballs: flying };
 }
 
+// Reconstruct each ember from the current shot so pooled views cannot inherit
+// a previous projectile's trail. Keep near-eye geometry small while sprinting.
+export function emberSample(shot, viewer, index) {
+  const lag = index * 0.014;
+  if (shot.age < lag) return null;
+  const x = shot.position.x - shot.direction.x * speed * lag;
+  const y = shot.position.y - shot.direction.y * speed * lag;
+  const z = shot.position.z - shot.direction.z * speed * lag;
+  const distance = Math.hypot(x - viewer.x, y - eyeLevel(viewer), z - viewer.z);
+  if (distance < 0.3) return null;
+  const scale = Math.min(1, distance * 0.42) * (1 - index * 0.18);
+  return { x, y, z, scale };
+}
+
 export function releaseFireball(stored, position, aim) {
   if (!stored) return null;
   return { position: { x: position.x, z: position.z, y: eyeLevel(position) }, direction: aimDirection(aim), age: 0 };

@@ -6,7 +6,7 @@ import { createEnemyView } from './swordsman-model.mjs';
 import { createHandCamera } from '../hand-camera.mjs';
 import { classifyPose, createLabDetector } from '../gesture.mjs';
 import { createRuneTrail } from '../rune-trail.mjs';
-import { advanceFireballs, advanceLightning, castFireball, castLightning, lightningPreview, spellImpacts } from './fireball.mjs';
+import { advanceFireballs, advanceLightning, castFireball, castLightning, emberSample, lightningPreview, spellImpacts } from './fireball.mjs';
 import {
   collectCoins, createRun, pickupHint, preparationPrompt, recordCombatTime, startNextWave,
   blinkPreview, castBlink, castLeap, cycleSlot, healPreview, spellKey, spendSelectedSpell, storeSpell,
@@ -587,21 +587,34 @@ function createLightningView(babylon, scene) {
   };
 }
 
-function createProjectileView(babylon, scene, name, diameter, color) {
+function createProjectileView(babylon, scene, name, diameter, color, trail = []) {
   const meshes = [];
-  const ember = new babylon.StandardMaterial(name + ' glow', scene);
-  ember.emissiveColor = babylon.Color3.FromHexString(color);
-  ember.disableLighting = true;
+  const materials = [color, ...trail].map(tint => {
+    const surface = new babylon.StandardMaterial(name + ' glow', scene);
+    surface.emissiveColor = babylon.Color3.FromHexString(tint);
+    surface.disableLighting = true;
+    return surface;
+  });
+  const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)');
   return (shots) => {
     while (meshes.length < shots.length) {
-      const mesh = babylon.MeshBuilder.CreateSphere(name, { diameter, segments: 8 }, scene);
-      mesh.material = ember;
-      meshes.push(mesh);
+      meshes.push(materials.map(surface => {
+        const mesh = babylon.MeshBuilder.CreateSphere(name, { diameter, segments: 8 }, scene);
+        mesh.material = surface;
+        mesh.isPickable = false;
+        return mesh;
+      }));
     }
-    meshes.forEach((mesh, index) => {
+    meshes.forEach((parts, index) => {
       const shot = shots[index];
-      mesh.setEnabled(Boolean(shot));
-      if (shot) mesh.position.set(shot.position.x, shot.position.y, shot.position.z);
+      parts.forEach((mesh, i) => {
+        const sample = !shot || (i && reduced?.matches) ? null
+          : trail.length ? emberSample(shot, position, i) : shot.position;
+        mesh.setEnabled(Boolean(sample));
+        if (!sample) return;
+        mesh.position.set(sample.x, sample.y, sample.z);
+        if (trail.length) mesh.scaling.set(sample.scale, sample.scale, sample.scale);
+      });
     });
   };
 }
@@ -742,7 +755,8 @@ async function start() {
     buildField(babylon, scene);
     const renderEnemies = createEnemyView(babylon, scene);
     const renderCoins = createCoinView(babylon, scene);
-    const renderFireballs = createProjectileView(babylon, scene, 'fireball', 0.32, '#ff8828');
+    const renderFireballs = createProjectileView(babylon, scene, 'fireball', 0.32, '#fff1ac',
+      ['#ffb43e', '#ff8828', '#f45b22', '#db401b']);
     const renderOrbs = createProjectileView(babylon, scene, 'mage orb', battleMage.orbRadius * 2, '#ff5eb7');
     lightning = createLightningView(babylon, scene);
     impacts = createImpactView(babylon, scene);

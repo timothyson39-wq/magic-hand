@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { advanceFireball, advanceFireballs, castFireball, releaseFireball, spellImpacts } from './fireball.mjs';
+import { advanceFireball, advanceFireballs, castFireball, emberSample, releaseFireball, spellImpacts } from './fireball.mjs';
 import { createLabDetector } from '../lab/gesture.mjs';
 import { createRun, cycleSlot, storeSpell } from './survival.mjs';
 import { createSwordsman } from './swordsman.mjs';
@@ -20,6 +20,25 @@ test('spell impacts distinguish damage, defeat, movement and a miss across simul
     { x: 0, z: 1, lost: 50, defeated: false },
     { x: 1, z: 2, lost: 100, defeated: true },
   ]);
+});
+
+test('embers taper behind their own projectile and never spawn behind its origin or inside the camera', () => {
+  const shot = releaseFireball(true, player, aim);
+  assert.equal(emberSample(shot, player, 0), null);
+  const fresh = advanceFireball(shot, [], 0.04).projectile;
+  assert.equal(emberSample(fresh, { x: 5, z: 5 }, 4), null);
+  assert.ok(emberSample(fresh, player, 0).scale < 0.25);
+  for (const yaw of [0, Math.PI / 2, -Math.PI / 3]) {
+    const angled = releaseFireball(true, player, { yaw, pitch: -0.2 });
+    const moving = advanceFireball(angled, [], 0.4).projectile;
+    const head = emberSample(moving, player, 0);
+    const tail = emberSample(moving, player, 4);
+    assert.equal(head.scale, 1);
+    assert.ok(tail.scale < head.scale && tail.scale > 0);
+    for (const axis of ['x', 'y', 'z']) {
+      assert.ok(Math.abs(head[axis] - tail[axis] - moving.direction[axis] * 0.672) < 1e-8);
+    }
+  }
 });
 
 test('two stored Fireballs fly independently and defeat different enemies in one frame', () => {
