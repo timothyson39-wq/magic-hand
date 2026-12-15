@@ -1,6 +1,6 @@
 import { combatSounds, createSound } from './sound.mjs';
 import { buildField } from './field.mjs';
-import { advancePlayer, arena, createMouseLook, eyeLevel, takeOff } from './movement.mjs';
+import { advancePlayer, arena, createMouseLook, eyeLevel, simulationFrame, takeOff } from './movement.mjs';
 import { advanceEncounter, attackWarnings, battleMage, castBarrier, castBurst, duel, moveAroundEnemies } from './swordsman.mjs';
 import { createEnemyView } from './swordsman-model.mjs';
 import { createHandCamera } from '../hand-camera.mjs';
@@ -794,46 +794,49 @@ async function start() {
     window.addEventListener('focus', () => mouseLook.reset(isLocked()));
     window.addEventListener('resize', () => engine.resize());
 
+    function simulateStep(seconds) {
+      lightning.update(seconds);
+      const moved = advancePlayer(position, movementInput(), seconds);
+      const clear = moveAroundEnemies(position, moved, run.enemies);
+      position = { ...moved, x: clear.x, z: clear.z };
+      run = recordCombatTime(run, seconds);
+      run = advanceEncounter(run, position, seconds);
+      if (noticeLeft > 0) {
+        noticeLeft -= seconds;
+        if (noticeLeft <= 0) notifyRune('');
+      }
+      if (!run.health) {
+        lightning.clear();
+        run = { ...run, fireballs: [], chains: [], orbs: [] };
+        finishEncounter(runSummary(run));
+      } else if (run.fireballs.length) {
+        const before = run;
+        run = advanceFireballs(run, seconds);
+        impacts.show(spellImpacts(before, run), 'fire');
+        if (!run.fireballs.length && runeNotice === 'Fireball cast') {
+          notifyRune(run.volleyHit ? 'Fireball hit' : 'Fireball missed');
+        }
+      }
+      if (run.chains.length) {
+        const result = advanceLightning(run, seconds);
+        impacts.show(spellImpacts(run, result.run), 'bolt');
+        run = result.run;
+        for (const { source, target } of result.arcs) lightning.jump(source, target);
+      }
+      if (run.health) run = collectCoins(run, position);
+    }
+
     engine.runRenderLoop(() => {
       if (isPlaying()) {
-        const seconds = Math.min(engine.getDeltaTime() / 1000, 0.05);
-        lightning.update(seconds);
+        const { seconds, steps, dt } = simulationFrame(engine.getDeltaTime());
+        const beforeStep = run;
         rotation = mouseLook.apply(rotation, seconds);
-        const moved = advancePlayer(position, movementInput(), seconds);
-        const clear = moveAroundEnemies(position, moved, run.enemies);
-        position = { ...moved, x: clear.x, z: clear.z };
+        for (let i = 0; i < steps && run.health; i++) simulateStep(dt);
         camera.position.set(position.x, eyeLevel(position), position.z);
         camera.rotation.set(rotation.pitch, rotation.yaw, 0);
-        const previousHealth = run.health;
-        const beforeStep = run;
-        run = recordCombatTime(run, seconds);
-        run = advanceEncounter(run, position, seconds);
-        if (noticeLeft > 0) {
-          noticeLeft -= seconds;
-          if (noticeLeft <= 0) notifyRune('');
-        }
-        if (run.health !== previousHealth) health.textContent = 'Health ' + run.health + ' / ' + duel.health;
-        if (!run.health) {
-          lightning.clear();
-          run = { ...run, fireballs: [], chains: [], orbs: [] };
-          finishEncounter(runSummary(run));
-        } else if (run.fireballs.length) {
-          const before = run;
-          run = advanceFireballs(run, seconds);
-          impacts.show(spellImpacts(before, run), 'fire');
-          if (!run.fireballs.length && runeNotice === 'Fireball cast') {
-            notifyRune(run.volleyHit ? 'Fireball hit' : 'Fireball missed');
-          }
-        }
-        if (run.chains.length) {
-          const result = advanceLightning(run, seconds);
-          impacts.show(spellImpacts(run, result.run), 'bolt');
-          run = result.run;
-          for (const { source, target } of result.arcs) lightning.jump(source, target);
-        }
-        if (run.health) run = collectCoins(run, position);
+        if (run.health !== beforeStep.health) health.textContent = 'Health ' + run.health + ' / ' + duel.health;
         updateBarrierHud();
-        renderWarnings(seconds, run.health < previousHealth);
+        renderWarnings(seconds, run.health < beforeStep.health);
         impacts.update(seconds);
         if (soundButton.getAttribute('aria-pressed') === 'true') {
           for (const cue of combatSounds(beforeStep, run)) sound.play(cue);

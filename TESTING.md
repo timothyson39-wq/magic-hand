@@ -2,6 +2,10 @@
 
 **December 15, 2026.** The [account-enabled Review 2 build](REVIEW-2.md) passed 56 gameplay and gesture checks, 2 wave design comparisons, 9 backend checks and 1 simulated round through sign-out. The earlier guest prototype passed 26 separate checks. Formal recognition and performance trials are planned. The thresholds below are proposed targets.
 
+## Slower frame rates
+
+Each rendered frame advances up to three simulation steps of at most 50 ms each. Input rotation and HUD rendering run once per frame. The movement check compares travel from 8 to 144 FPS. Long stalls discard time above 150 ms to avoid sudden movement or a series of unseen attacks. Laptop frame pacing with the webcam remains unmeasured.
+
 ## Rune notices
 
 Short messages expire after two active seconds, while drawing guidance stays visible during the gesture. The entry-point test selects slot 4, casts with Space and checks that the empty-slot message clears. Pending check — try an offensive spell during preparation and confirm it stays stored with an explanation.

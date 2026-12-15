@@ -1,10 +1,23 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { arena, createMouseLook, lookWithMouse, movePlayer } from './movement.mjs';
+import { arena, createMouseLook, lookWithMouse, movePlayer, simulationFrame } from './movement.mjs';
 
 const origin = { x: 0, z: 0 };
 const frame = 0.04;
 const close = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-10, `${actual} should be near ${expected}`);
+
+test('slow rendering preserves one second of walking with bounded collision steps', () => {
+  for (const fps of [8, 10, 15, 20, 30, 60, 144]) {
+    let position = origin;
+    const { steps, dt } = simulationFrame(1000 / fps);
+    assert.ok(dt <= 0.05);
+    for (let i = 0; i < fps * steps; i++) position = movePlayer(position, 0, 1, 0, dt);
+    close(position.z, arena.speed);
+  }
+  assert.equal(simulationFrame(5000).steps, 3);
+  assert.equal(simulationFrame(-1).steps, 0);
+  assert.equal(simulationFrame(NaN).dt, 0);
+});
 
 test('forward movement follows yaw and strafing stays perpendicular', () => {
   const forward = movePlayer(origin, Math.PI / 2, 1, 0, frame);

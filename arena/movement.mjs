@@ -17,6 +17,15 @@ export const arena = Object.freeze({
 
 const pitchLimit = Math.PI / 2 - 0.06;
 const maxFrameSeconds = 0.05;
+const maxCatchUpSteps = 3;
+
+// Preserve elapsed play time on slower laptops without replaying a tab suspension.
+export function simulationFrame(milliseconds) {
+  const seconds = Number.isFinite(milliseconds)
+    ? Math.max(0, Math.min(milliseconds / 1000, maxFrameSeconds * maxCatchUpSteps)) : 0;
+  const steps = Math.min(maxCatchUpSteps, Math.ceil(seconds / maxFrameSeconds));
+  return { seconds, steps, dt: steps ? Math.min(maxFrameSeconds, seconds / steps) : 0 };
+}
 const maxMouseEventPixels = 200;
 const maxLookRadiansPerFrame = 0.14;
 const maxLookRadiansPerSecond = 8;
