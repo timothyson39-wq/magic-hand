@@ -61,7 +61,7 @@ From wave 3, one **Battle Mage** replaces a Swordsman. Watch for the pink glow. 
 
 Each coin you walk over adds one point. Swordsmen drop one coin. From wave 5 one Heavy Knight replaces a Swordsman. It takes two Fireballs to defeat and drops three coins. Jump, block or leave its red circle to avoid the slam. Enemies spawn together on the far side of the arena: one on wave 1, two on waves 2–3, three on waves 4–5, and four from wave 6 onward. Each Swordsman has 100 HP. A Fireball deals 100 damage to the first enemy in its path. Barrier absorbs one hit even if several swings land together. After the last enemy falls, you have unlimited time to prepare another rune. Press **N** when you are ready. Health, all stored spells, and uncollected coins carry over. At zero health, the entry screen shows the final score and wave.
 
-For **Haste**, draw a right-facing chevron (&gt;) from the upper left toward the right and back down-left. The teal slot boosts movement by 65% for five seconds of active play. The timer includes preparation and freezes on pause. Recasting while active keeps the copy.
+For **Haste**, draw a right-facing chevron (&gt;) from the upper left toward the right and back down-left. Teal streaks frame the screen during the five-second speed boost (+65%). Reduced effects keeps a steady glow. The timer includes preparation and freezes on pause. Recasting while active keeps the copy.
 
 For **Leap**, draw upward. Jump with Space, then press E near the peak to gain another 2.2 meters. Casting Leap directly from the ground also works. You can use one Leap per flight. Extra copies stay stored until landing.
 

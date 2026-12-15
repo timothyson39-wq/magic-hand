@@ -53,6 +53,7 @@ function renderWarnings(seconds, tookDamage) {
 }
 const health = document.querySelector('#health');
 const hasteStatus = document.querySelector('#haste');
+const hasteEdges = document.querySelector('#haste-edges');
 const hud = document.querySelector('#hud');
 const runScore = document.querySelector('#run-score');
 let recentCoins = null;
@@ -372,8 +373,12 @@ function updateRunHud() {
   const count = runePhase ? null : lightningPreview(run, position, rotation);
   const chainHint = count ? '⚡ ×' + count : '';
   if (reticle.dataset.chain !== chainHint) reticle.dataset.chain = chainHint;
-  hasteStatus.hidden = run.hasteLeft <= 0;
+  hasteStatus.hidden = run.hasteLeft <= 0 || !isPlaying();
+  hasteEdges.hidden = hasteStatus.hidden;
   if (!hasteStatus.hidden) {
+    const motion = reducedEffects.checked ? 'off' : 'on';
+    if (hasteEdges.dataset.motion !== motion) hasteEdges.dataset.motion = motion;
+    hasteEdges.style.opacity = Math.min(1, run.hasteLeft / 0.45);
     const hasteText = 'Haste · ' + (Math.ceil(run.hasteLeft * 10) / 10).toFixed(1) + 's';
     if (hasteStatus.textContent !== hasteText) hasteStatus.textContent = hasteText;
   }
@@ -765,6 +770,7 @@ function updateControls() {
   entry.hidden = playing;
   controls.hidden = !playing;
   reticle.hidden = !playing;
+  if (!playing) hasteEdges.hidden = true;
   if (!playing) impacts?.clear();
   warnings.hidden = !playing;
   if (!playing) {

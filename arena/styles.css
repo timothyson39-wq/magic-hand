@@ -80,6 +80,28 @@ button:focus-visible { outline: 2px solid #f1ead8; outline-offset: 4px; }
 #warnings i::before { content: ""; border: .32rem solid transparent; border-bottom: .48rem solid currentColor; filter: drop-shadow(0 0 2px #151616); }
 #warnings i::after { content: ""; width: 100%; height: .28rem; border-radius: 1rem; background: linear-gradient(to right, currentColor var(--fill), #202423cc var(--fill)); box-shadow: 0 0 0 1px #121917; }
 #damage { position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 4rem .6rem #d52727b0; }
+#haste-edges {
+  position: absolute; inset: 0; overflow: hidden; pointer-events: none;
+  background: radial-gradient(ellipse closest-side, transparent 77%, #19dab916 92%, #0fc59c26 100%);
+  box-shadow: inset 0 0 5vmin #20edbc85, inset 0 0 1.2vmin #88ffe94d;
+}
+#haste-edges[data-motion="on"]::before,
+#haste-edges[data-motion="on"]::after {
+  content: ""; position: absolute; inset: 0;
+  background: repeating-conic-gradient(transparent 0deg 5deg, #a3ffef 5.1deg 5.3deg,
+    transparent 5.4deg 13deg, #43ffcf 13.15deg 13.5deg, transparent 13.6deg 23deg);
+  mask-image: radial-gradient(ellipse closest-side, transparent 66%, #000 91%, transparent 119%);
+  animation: haste-flow .85s linear infinite;
+}
+#haste-edges[data-motion="on"]::after {
+  background: repeating-conic-gradient(from 7deg, transparent 0deg 12deg, #d0fffb 12.1deg 12.24deg, transparent 12.4deg 17deg);
+  animation-delay: -.43s;
+}
+@keyframes haste-flow {
+  0% { transform: scale(.89); opacity: 0; }
+  35% { opacity: .48; }
+  100% { transform: scale(1.34); opacity: 0; }
+}
 #shield { position: absolute; inset: 0; box-shadow: inset 0 0 3rem .4rem #73cdeab0; pointer-events: none; }
 #barrier { color: #abe1f2; }
 #barrier.active { position: relative; overflow: hidden; }

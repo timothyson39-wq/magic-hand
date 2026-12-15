@@ -143,10 +143,12 @@ test('arena boots, shows an incoming attack, pauses on blur and restarts a guest
   for (let i = 0; i < 60; i++) frame();
   assert.equal(get('#rune').hidden, true);
   assert.equal(get('#warnings').children[0].hidden, false);
+  assert.equal(get('#haste-edges').hidden, true);
   win.dispatchEvent(new Event('blur'));
   assert.equal(get('#entry').hidden, false);
   assert.equal(get('#barrier').hidden, true);
   assert.equal(get('#enter').textContent, 'Resume arena');
+  assert.equal(get('#haste-edges').hidden, true);
   assert.equal(get('#sensitivity').value, '75');
   get('#sensitivity-reset').click();
   assert.equal(get('#sensitivity-value').textContent, '100%');
