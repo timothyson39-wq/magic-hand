@@ -79,6 +79,20 @@ export function castBarrier(run) {
   return { ...run, barrierLeft: duel.barrierSeconds };
 }
 
+function overlapsBurst(distance) {
+  return distance <= duel.burstRadius + duel.bodyClearance / 2;
+}
+
+// null hides the preview. Zero means armed with no bodies in the disk.
+export function burstPreview(run, player, armed) {
+  if (!armed || !run.health || run.phase !== 'combat' || run.burstLeft > 0) return null;
+  let count = 0;
+  for (const enemy of run.enemies) {
+    if (overlapsBurst(Math.hypot(enemy.x - player.x, enemy.z - player.z))) count++;
+  }
+  return count;
+}
+
 export function castBurst(run, player) {
   if (!run.health || run.phase !== 'combat' || run.burstLeft > 0) return run;
   const burst = { x: player.x, z: player.z, hits: 0 };
@@ -87,7 +101,7 @@ export function castBurst(run, player) {
     const dz = enemy.z - player.z;
     const distance = Math.hypot(dx, dz);
     // Test each body against the same disk, independent of facing or occlusion.
-    if (distance > duel.burstRadius + duel.bodyClearance / 2) return enemy;
+    if (!overlapsBurst(distance)) return enemy;
     burst.hits++;
     return {
       ...enemy, phase: 'knockback', elapsed: 0, blocked: false,

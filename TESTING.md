@@ -2,6 +2,10 @@
 
 **December 15, 2026.** The [account-enabled Review 2 build](REVIEW-2.md) passed 56 gameplay and gesture checks, 2 wave design comparisons, 9 backend checks and 1 simulated round through sign-out. The earlier guest prototype passed 26 separate checks. Formal recognition and performance trials are planned. The thresholds below are proposed targets.
 
+## Arcane Burst preview
+
+Holding an armed fist shows a 3-meter ground ring and live target count. Automated checks compare the count with casts from five positions and verify cooldown, preparation and inactive states. Pending playtest — approach two enemies in a line, wait until both count, then open your palm. Check that the preview disappears and the existing ripples start at the cast position.
+
 ## Tracking recovery
 
 After losing the hand mid-rune, intermediate poses used to clear the pause before a fingertip was available. The original 230 ms window and resume radius now stay in effect through uncertain poses. Synthetic checks cover a distant return, a late return, a nearby return and closing the fist before the window expires. Pending webcam check — briefly point toward the camera during an L and return near its endpoint.

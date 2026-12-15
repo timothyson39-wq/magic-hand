@@ -1,10 +1,25 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { advanceEncounter, castBurst, createSwordsman, duel } from './swordsman.mjs';
+import { advanceEncounter, burstPreview, castBurst, createSwordsman, duel } from './swordsman.mjs';
 import { createRun, storeSpell } from './survival.mjs';
 import { arena } from './movement.mjs';
 
 const player = { x: 0, z: 0 };
+
+test('armed preview follows the player and counts exactly the bodies Burst can reach', () => {
+  const edge = duel.burstRadius + duel.bodyClearance / 2;
+  const run = { ...createRun(), enemies: [1, edge, edge + 0.01, -2].map(z => createSwordsman(0, z, 0)) };
+  assert.equal(burstPreview(run, player, true), 3);
+  for (const z of [0, 0.1, 2, -3, -9]) {
+    const position = { x: 0, z };
+    assert.equal(burstPreview(run, position, true), castBurst(run, position).burst.hits);
+  }
+  assert.equal(burstPreview(run, { x: 9, z: 0 }, true), 0);
+  assert.equal(burstPreview(run, player, false), null);
+  assert.equal(burstPreview(castBurst(run, player), player, true), null);
+  assert.equal(burstPreview({ ...run, health: 0 }, player, true), null);
+  assert.equal(burstPreview({ ...run, phase: 'prepare' }, player, true), null);
+});
 
 test('Burst interrupts close swings in every direction and leaves distant enemies and slots alone', () => {
   const run = storeSpell(createRun(), 'Heal');

@@ -1,7 +1,7 @@
 import { combatSounds, createSound } from './sound.mjs';
 import { buildField } from './field.mjs';
 import { advancePlayer, arena, createMouseLook, eyeLevel, simulationFrame, takeOff } from './movement.mjs';
-import { advanceEncounter, attackWarnings, battleMage, castBarrier, castBurst, duel, moveAroundEnemies } from './swordsman.mjs';
+import { advanceEncounter, attackWarnings, battleMage, burstPreview, castBarrier, castBurst, duel, moveAroundEnemies } from './swordsman.mjs';
 import { createEnemyView } from './swordsman-model.mjs';
 import { createHandCamera } from '../hand-camera.mjs';
 import { classifyPose, createLabDetector } from '../gesture.mjs';
@@ -183,10 +183,13 @@ function resetGesture() {
   drawTrail(null);
 }
 
-function updateBurstHud() {
-  const showResult = run.burst && duel.burstCooldown - run.burstLeft < 1.4;
+function updateBurstHud(preview) {
+  const showResult = preview !== null || (run.burst && duel.burstCooldown - run.burstLeft < 1.4);
   burstResult.hidden = !showResult;
-  if (showResult) {
+  if (preview !== null) {
+    const message = 'Arcane Burst · ' + preview + ' in range';
+    if (burstResult.textContent !== message) burstResult.textContent = message;
+  } else if (showResult) {
     const hits = run.burst.hits;
     const message = hits === 0 ? 'Arcane Burst · No enemies in range'
       : 'Arcane Burst · ' + hits + (hits === 1 ? ' enemy hit' : ' enemies hit');
@@ -204,7 +207,7 @@ function updateBurstHud() {
 
 function updateBarrierHud() {
   const playing = isPlaying();
-  if (playing) updateBurstHud();
+  if (playing) updateBurstHud(burstPreview(run, position, burstArmed));
   const blocked = run.orbBlockLeft > 0 || run.enemies.some(enemy => enemy.blocked);
   shield.hidden = !playing || run.barrierLeft <= 0;
   handView.hidden = !playing || webcamState !== 'ready';
@@ -375,7 +378,15 @@ function updateAccountLink() {
 
 
 function createBurstView(babylon, scene) {
-  // Two ripples at different heights keep the wave visible when aiming straight ahead.
+  const preview = babylon.MeshBuilder.CreateTorus('burst range', {
+    diameter: duel.burstRadius * 2, thickness: 0.036, tessellation: 64,
+  }, scene);
+  preview.isPickable = false;
+  const guide = new babylon.StandardMaterial('burst guide', scene);
+  guide.disableLighting = true;
+  guide.emissiveColor = babylon.Color3.FromHexString('#ce9aff');
+  preview.material = guide;
+  // Ripples at different heights keep the wave visible when aiming straight ahead.
   const rings = [1.12, 0.76, 0.08].map((height, index) => {
     const mesh = babylon.MeshBuilder.CreateTorus('burst ripple', {
       diameter: 2, thickness: index === 0 ? 0.038 : 0.022, tessellation: 48,
@@ -388,6 +399,12 @@ function createBurstView(babylon, scene) {
     return { mesh, glow, height, delay: index * 0.055 };
   });
   return (run) => {
+    const count = burstPreview(run, position, isPlaying() && burstArmed);
+    preview.setEnabled(count !== null);
+    if (count !== null) {
+      preview.position.set(position.x, 0.05, position.z);
+      guide.alpha = count ? 0.95 : 0.45;
+    }
     const age = duel.burstCooldown - run.burstLeft;
     for (const { mesh, glow, height, delay } of rings) {
       const time = age - delay;
