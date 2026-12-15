@@ -1,6 +1,20 @@
 # Magic Hand — Test plan
 
-**Status:** Planned. No game, webcam prototype or product tests were run while drafting this bundle. The thresholds below are initial proposals and no results have been measured.
+**Status:** The first Barrier prototype is running locally. Formal recognition and performance trials are planned. The thresholds below are proposed targets.
+
+## Barrier prototype check
+
+- **Changed** — Adjusted palm detection to tolerate slightly bent fingers after the owner reported that their hand was tracked but Barrier never became ready.
+- **Checked** — In a three-and-a-half-minute webcam trial, the owner noticed no unintended activations and reported that deliberate casting tracked well. Some extremely fast repeat attempts were missed. The owner judged that pace faster than they expect players to need. Attempt counts and timing were unmeasured. Four automated checks passed, covering palm and fist classification, one cast per deliberate transition, and cancellation after tracking loss or a delayed transition. Run these checks with `node --test lab/gesture.test.mjs`.
+- **Next** — Check the new Fireball rune on the owner’s webcam, then measure gesture accuracy, response time and unintended casts over repeated trials.
+
+## Stored rune prototype check
+
+The lab uses an L-shaped Fireball rune and one storage slot. The owner reported that Barrier and Fireball stayed separate and the other fingers did not start drawing. L recognition was better with their dominant right hand. Raising the index finger added an unwanted upward stroke, and pointing at the camera sometimes interrupted drawing.
+
+The prototype waits for the fingertip to settle and can resume after a brief tracking gap near the end of the stroke. Automated checks cover those behaviors and isolation from Barrier.
+
+The owner reported an improvement on the next webcam pass, but Fireball still required a precise L. The lab now checks for a clear downstroke and rightward turn, with room for tilt, an uneven leg length, and a rounded bend. Tests cover a rough L, a diagonal, and a backtracking scribble. On the next webcam pass, try the same down-right motion with each hand and check that the Barrier count stays unchanged.
 
 ## Experiment — Magic Testing Lab
 
@@ -34,6 +48,30 @@ If accuracy depends heavily on lighting, motion or position, test simpler rune t
 | Wobbrock, Wilson and Li, $1 Unistroke Recognizer · original project and 2007 paper citation | $1 compares two-dimensional, single-stroke paths against templates. Start with distinct unistroke runes and check which shapes people confuse. [Authors' project page and paper](https://depts.washington.edu/acelab/proj/dollar/index.html) |
 
 **Assumptions to check.** Camera-tracked fingertip paths will remain distinguishable during live play and the cost of inference will fit the frame budget. The research supports the initial prototype choices. Only Magic Hand trials can establish actual accuracy, responsiveness and comfort on the target device.
+
+## Training Arena prototype check
+
+- **Changed** — Built a rectangular arena with a floor, four solid walls, WASD movement and mouse look. The in-app browser blocked pointer lock, so it uses drag-to-look there.
+- **Checked** — The arena rendered in the in-app browser. Entering the arena, moving with W, dragging to turn, and pressing Escape to return to the entry screen were exercised. The owner then played in Chrome and reported that the arena felt good. Automated checks cover direction, diagonal speed, wall bounds, and mouse look limits.
+- **Next** — Playtest the Swordsman’s dodge timing in Chrome.
+
+## Swordsman encounter check
+
+- **Changed** — The Swordsman walks toward the player, raises its sword and commits to a direction before swinging. The owner found the initial wind-up slow in a playtest, so it was shortened from 1.1 seconds to 0.8. The palm-to-fist gesture now activates a one-second Barrier that absorbs one hit. An unblocked hit costs 25 health.
+- **Checked** — The browser showed the raised sword, damage, defeat, and a restart at full health in the initial build. Automated tests now also check the shorter wind-up, an in-range swing blocked by Barrier, the next swing after the shield is spent, and an expired shield.
+- **Next** — In Chrome, enable the webcam and face the Swordsman. Cast Barrier when the sword goes up. Check for **Barrier blocked the swing** and unchanged health. Let a later swing hit with the shield off and check that health drops by 25. Repeat at the new wind-up speed to judge how the timing feels.
+
+## Arena Fireball check
+
+- **Changed** — The arena reuses the lab’s L-shaped rune and fingertip trail. A recognized rune fills one slot. Left-click fires along the reticle and consumes the slot. One hit defeats the Swordsman in this prototype.
+- **Checked** — Automated tests cover rune completion without Barrier, empty-slot release, aiming, a swept hit, and a miss that ends at the arena boundary. The updated browser page loaded, displayed the casting instructions, and entered and paused the encounter. In the December 15 webcam playtest, the owner reported storing a Fireball and defeating the Swordsman with it.
+- **Next** — Playtest the coin pickup and next-wave flow. Also verify that a miss spends the slot and an arena restart restores the enemy and empties the slot.
+
+## Survival loop prototype check
+
+Defeating a Swordsman drops one coin and opens a preparation period. Walk over the coin to add one point. Press **N** to start the next wave with the same health and any stored Fireball. The prototype repeats one Swordsman per wave. Automated checks cover one drop per wave, one point per collected coin, wave advancement, and score and health carry-over. In Chrome, defeat two Swordsmen, collect both coins, then end the run and check that the final score is two.
+
+**December 15 webcam playtest.** The owner reported reaching wave 10 with a score of 9, consistent with collecting one coin from each of the nine cleared waves. The playtest confirmed that the wave and scoring loop repeated through those rounds.
 
 ## Gameplay checks
 

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Magic Hand | Gesture Lab</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main>
+    <header>
+      <p class="series">Magic Hand</p>
+      <h1>Gesture Lab</h1>
+      <p>Face an open palm toward the camera. Wait for <strong>Barrier ready</strong>, then close your hand into a fist.</p>
+      <p>For Fireball, start with a fist. Extend your index finger and hold it still until <strong>Drawing Fireball rune</strong> appears. Draw an <strong>L</strong> (down, then right in the preview) and close your fist to store it. Move your fingertip across the frame, keeping your finger angled away from the lens.</p>
+    </header>
+    <div class="lab">
+      <div class="preview">
+        <video playsinline muted aria-label="Mirrored webcam preview"></video>
+        <canvas aria-hidden="true"></canvas>
+        <p id="camera-placeholder">Camera preview</p>
+      </div>
+      <section aria-labelledby="status-heading">
+        <h2 id="status-heading">Tracking</h2>
+        <p id="status" role="status">Camera off</p>
+        <p id="feedback" role="status">Barrier casts: 0</p>
+        <p id="rune-status" role="status">Rune slot empty</p>
+        <button id="cast-rune" type="button" disabled>Cast stored Fireball</button>
+        <button id="start" type="button">Start camera</button>
+        <button id="stop" type="button" disabled>Stop camera</button>
+        <p class="privacy">Tracking runs in your browser. The lab downloads its hand model and keeps webcam frames on your device.</p>
+      </section>
+    </div>
+    <noscript>Enable JavaScript to run hand tracking.</noscript>
+  </main>
+  <script type="module" src="lab.mjs"></script>
+</body>
+</html>

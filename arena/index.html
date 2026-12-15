@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Magic Hand | Training Arena</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main>
+    <canvas id="arena" aria-label="First-person Magic Hand arena"></canvas>
+    <div id="shield" hidden aria-hidden="true"></div>
+    <div id="reticle" hidden aria-hidden="true"></div>
+    <div id="hud" hidden>
+      <p id="health" role="status">Health 100 / 100</p>
+      <p id="run-score" role="status">Wave 1 · Score 0</p>
+      <p id="wave-prompt" role="status" hidden></p>
+      <p id="barrier" role="status" hidden></p>
+      <p id="rune" role="status" hidden></p>
+    </div>
+    <div id="hand-view" hidden>
+      <video id="hand-preview" playsinline muted aria-label="Mirrored webcam preview"></video>
+      <canvas id="rune-trail" aria-hidden="true"></canvas>
+    </div>
+    <section id="entry" aria-labelledby="title">
+      <p class="series">Magic Hand</p>
+      <h1 id="title">Training Arena</h1>
+      <p id="status" role="status">Loading arena…</p>
+      <button id="enter" type="button" disabled>Enter arena</button>
+      <button id="camera-toggle" type="button">Enable webcam</button>
+      <p id="camera-status" role="status">Enable the webcam for spells. Camera frames stay on this device.</p>
+      <details>
+        <summary>How to cast</summary>
+        <p><strong>Barrier:</strong> Open palm, then close your fist.</p>
+        <p><strong>Fireball:</strong> Start with a fist, extend your index finger, and hold it still until drawing begins. Draw an L down and right in the preview, then close your fist to store it. Aim and left-click to fire.</p>
+      </details>
+    </section>
+    <p id="controls" hidden><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> Move <span>·</span> <span id="look-hint">Mouse Look</span> <span>·</span> <kbd>Esc</kbd> <span id="exit-hint">Release mouse</span></p>
+  </main>
+  <script type="module" src="arena.mjs"></script>
+</body>
+</html>
