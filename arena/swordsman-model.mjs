@@ -1,5 +1,32 @@
 import { duel, enemyStats } from './swordsman.mjs';
 
+const ease = value => {
+  const t = Math.max(0, Math.min(1, value));
+  return t * t * (3 - 2 * t);
+};
+
+// Align the contact pose with the instant the simulation resolves the hit.
+export function meleePose(kind, phase, elapsed) {
+  const stats = enemyStats(kind);
+  const heavy = kind === 'knight';
+  const rest = -0.35;
+  const raised = heavy ? -2.96 : -2.7;
+  const contact = heavy ? -0.52 : -1.42;
+  const follow = heavy ? -0.18 : -0.65;
+  const strike = heavy ? 0.24 : 0.15;
+  if (phase === 'wind-up') {
+    const lift = ease(elapsed / (stats.windUpSeconds * 0.38));
+    const drop = ease((elapsed - stats.windUpSeconds + strike) / strike);
+    return rest + (raised - rest) * lift + (contact - raised) * drop;
+  }
+  if (phase === 'recovery') {
+    const down = ease(elapsed / 0.14);
+    const reset = ease((elapsed - 0.14) / (stats.recoverySeconds - 0.14));
+    return contact + (follow - contact) * down + (rest - follow) * reset;
+  }
+  return rest;
+}
+
 export function createEnemyView(babylon, scene) {
   const pools = new Map();
   return enemies => {
@@ -136,20 +163,13 @@ function createEnemyModel(babylon, scene, kind) {
     const flash = enemy.phase === 'knockback' ? 1 - enemy.elapsed / duel.burstDuration : 0;
     armor.emissiveColor.set(0.65 * flash, 0.32 * flash, flash);
     tunic.emissiveColor.set(0.45 * flash, 0.18 * flash, 0.85 * flash);
-    const stride = enemy.phase === 'approach' ? Math.sin(enemy.distanceWalked * 9) * 0.42 : 0;
+    const stride = enemy.phase === 'approach' ? Math.sin(enemy.distanceWalked * (knight ? 4.5 : 4)) * 0.42 : 0;
     rightLeg.rotation.x = stride;
     leftLeg.rotation.x = -stride;
-    offArm.rotation.x = stride * 0.6;
-    swordArm.rotation.x = -0.35 - stride * 0.3;
-
-    if (enemy.phase === 'wind-up') {
-      const raise = Math.min(1, enemy.elapsed / (stats.windUpSeconds * 0.3));
-      swordArm.rotation.x = -0.35 - 2.35 * raise;
-    } else if (enemy.phase === 'recovery') {
-      const swing = Math.min(1, enemy.elapsed / 0.16);
-      const settle = Math.max(0, (enemy.elapsed - 0.16) / (stats.recoverySeconds - 0.16));
-      swordArm.rotation.x = -2.7 + 2.65 * swing - 0.3 * settle;
-    }
+    rightLeg.position.y = 0.95 + Math.max(0, -stride) * 0.12;
+    leftLeg.position.y = 0.95 + Math.max(0, stride) * 0.12;
+    offArm.rotation.x = stride * 0.6 - flash * 0.85;
+    swordArm.rotation.x = meleePose(kind, enemy.phase, enemy.elapsed) - stride * 0.3 - flash * 0.8;
     if (mage) {
       const channeling = enemy.phase === 'wind-up';
       charge.setEnabled(channeling);

@@ -2,6 +2,10 @@
 
 **December 15, 2026.** The [account-enabled Review 2 build](REVIEW-2.md) passed 56 gameplay and gesture checks, 2 wave design comparisons, 9 backend checks and 1 simulated round through sign-out. The earlier guest prototype passed 26 separate checks. Formal recognition and performance trials are planned. The thresholds below are proposed targets.
 
+## Melee timing
+
+The attack animation now starts its downswing before the damage check. The contact pose coincides with the end of the warning. Automated tests check continuity into recovery for both melee enemies. Verify visually that the sword and hammer land as the directional marks disappear. Damage, dodge and Barrier timing are unchanged.
+
 ## Arena startup and restart
 
 From the project root with Node 24 and the Python environment activated, run the full automated suite. The entry-point fixture uses Node module hooks to reproduce the shared paths exposed by both servers. Python uses disposable test databases.

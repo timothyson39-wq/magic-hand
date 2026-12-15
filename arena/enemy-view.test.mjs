@@ -1,7 +1,19 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createEnemy } from './swordsman.mjs';
-import { createEnemyView } from './swordsman-model.mjs';
+import { createEnemyView, meleePose } from './swordsman-model.mjs';
+import { enemyStats } from './swordsman.mjs';
+
+test('both melee animations reach contact at damage time and recover continuously', () => {
+  for (const kind of ['knight', 'swordsman']) {
+    const { windUpSeconds, recoverySeconds } = enemyStats(kind);
+    const angle = t => meleePose(kind, 'wind-up', t);
+    assert.ok(angle(windUpSeconds / 2) < -2.5);
+    assert.ok(angle(windUpSeconds - 0.075) > angle(windUpSeconds / 2));
+    assert.ok(Math.abs(angle(windUpSeconds) - meleePose(kind, 'recovery', 0)) < 1e-8);
+    assert.ok(Math.abs(angle(0) - meleePose(kind, 'recovery', recoverySeconds)) < 1e-8);
+  }
+});
 
 // Observe the render adapter's node state without opening a browser or GPU context.
 function modelHarness() {
