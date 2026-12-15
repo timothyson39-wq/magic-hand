@@ -2,7 +2,9 @@
 
 Magic Hand is a playable low-poly, first-person fantasy arena survival prototype for desktop browsers. Move and aim with keyboard and mouse, then use your webcam to prepare runes or cast instant spells. Survive endless waves, collect coins and improve your personal best.
 
-**Review 3** — Start with the [Integrated Build](REVIEW-3.md#integrated-build) to play a round and verify its saved result. Use Flask on port 4175 for accounts. The Node server below runs the guest game only.
+**Review 4** — [Improve and Hand Off](REVIEW-4.md#improve-and-hand-off) includes the tested download, setup, changes and CI results. Use Flask on port 4175 for accounts. The Node server below runs the guest game only.
+
+[Review 3 · Integrated Build](REVIEW-3.md) records the original account journey.
 
 [Review 2 · First Working Slice](REVIEW-2.md) records the earlier controls and build.
 
@@ -91,7 +93,7 @@ Open [the arena on port 4175](http://127.0.0.1:4175/arena/), select **Sign in to
 
 SQLite stores accounts and results in `instance/magic-hand.sqlite3`. The local server generates a fresh session secret when it starts, so sign in again after a restart. To keep sessions across restarts, supply a private `MAGIC_HAND_SECRET` through the environment. The development server binds to localhost. Run backend checks with `.venv\Scripts\python.exe -B -m unittest webapp.test_webapp`.
 
-Open **Account settings** from **Private run history** to update your username or password. A password change requires your current password and signs out other sessions. Your saved runs stay attached to your account.
+Open **Account settings** from **Private run history** to update your display name, username or password. The display name only changes your history heading. A password change requires your current password and signs out other sessions. Your saved runs stay attached to your account.
 
 ### Planned game setup
 
