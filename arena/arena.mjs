@@ -877,43 +877,42 @@ async function start() {
       dragPointer = undefined;
     });
     window.addEventListener('wheel', event => {
-      if (!isPlaying() || event.ctrlKey || !event.deltaY) return;
+      if (!isPlaying() || event.ctrlKey || event.metaKey || event.altKey || !event.deltaY) return;
       event.preventDefault();
       run = cycleSlot(run, event.deltaY);
       notifyRune('');
       updateSlots();
     }, { passive: false });
     window.addEventListener('keydown', event => {
-      if (isPlaying() && !event.ctrlKey && !event.altKey && !event.metaKey) {
-        if (event.code === 'KeyE') {
-          event.preventDefault();
-          if (!event.repeat) position = takeOff(position, movementInput());
-          return;
+      if (!isPlaying() || event.ctrlKey || event.altKey || event.metaKey || event.isComposing) return;
+      if (event.code === 'KeyE') {
+        event.preventDefault();
+        if (!event.repeat) position = takeOff(position, movementInput());
+        return;
+      }
+      const action = spellKey(event);
+      if (action !== null) {
+        event.preventDefault();
+        if (action === 'cast') fireStoredSpell();
+        else if (typeof action === 'number' && !event.repeat) {
+          run = { ...run, selected: action };
+          notifyRune('');
+          updateSlots();
         }
-        const action = spellKey(event);
-        if (action !== null) {
-          event.preventDefault();
-          if (action === 'cast') fireStoredSpell();
-          else if (typeof action === 'number') {
-            run = { ...run, selected: action };
-            notifyRune('');
-            updateSlots();
-          }
-          return;
-        }
+        return;
       }
       if (dragMode && event.code === 'Escape') {
         pauseRun();
         return;
       }
-      if (isPlaying() && event.code === 'KeyN' && !event.repeat && run.phase === 'prepare') {
+      if (event.code === 'KeyN' && !event.repeat && run.phase === 'prepare') {
         event.preventDefault();
         run = startNextWave(run, position);
         notifyRune('');
         updateRunHud();
         return;
       }
-      if (!isPlaying() || !movementKeys.has(event.code)) return;
+      if (!movementKeys.has(event.code)) return;
       event.preventDefault();
       pressed.add(event.code);
     });

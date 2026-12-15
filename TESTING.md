@@ -2,6 +2,10 @@
 
 **December 15, 2026.** The [account-enabled Review 2 build](REVIEW-2.md) passed 56 gameplay and gesture checks, 2 wave design comparisons, 9 backend checks and 1 simulated round through sign-out. The earlier guest prototype passed 26 separate checks. Formal recognition and performance trials are planned. The thresholds below are proposed targets.
 
+## Gameplay keyboard shortcuts
+
+The simulated arena checks that browser shortcuts and input composition pass through without gameplay actions. Holding a slot number while scrolling no longer switches back on key repeat. Shift plus movement still works. Pending laptop check — hold 4, scroll to 5, release 4 and confirm selection stays on 5.
+
 ## Coin pickup confirmation
 
 The score turns gold briefly and groups pickups within 1.15 seconds into one visible gain. Defeating enemies alone never triggers the gain. Automated checks cover a drop, rapid pickups, expiry and reset. Pending visual check — collect a knight's three coins and verify the score rises by three once, even if the pickups occur on separate frames.

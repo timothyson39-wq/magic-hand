@@ -87,6 +87,19 @@ test('arena boots, shows an incoming attack, pauses on blur and restarts a guest
   assert.equal(slots[3].getAttribute('aria-current'), 'true');
   assert.equal(slots[3].dataset.next, 'false');
   assert.match(slots[0].getAttribute('aria-label'), /next rune/);
+  const shortcut = (code, keys) => win.dispatchEvent(Object.assign(
+    new Event('keydown', { cancelable: true }), { code, ...keys }));
+  assert.equal(shortcut('KeyW', { ctrlKey: true }), true);
+  assert.equal(shortcut('KeyE', { metaKey: true }), true);
+  assert.equal(shortcut('Digit1', { altKey: true }), true);
+  assert.equal(shortcut('Space', { isComposing: true }), true);
+  assert.equal(shortcut('KeyW', { shiftKey: true }), false);
+  win.dispatchEvent(Object.assign(new Event('keyup'), { code: 'KeyW' }));
+  win.dispatchEvent(Object.assign(new Event('wheel'), { deltaY: 100 }));
+  assert.equal(slots[4].getAttribute('aria-current'), 'true');
+  shortcut('Digit4', { repeat: true });
+  assert.equal(slots[4].getAttribute('aria-current'), 'true');
+  press('Digit4');
   press('Space');
   frame();
   assert.equal(get('#rune').textContent, 'Slot 4 is empty');
