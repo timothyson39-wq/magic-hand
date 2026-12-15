@@ -70,7 +70,9 @@ The owner confirmed slot switching and casting with Space. Automated checks cove
 
 ## Stored rune prototype check
 
-The lab now supports L for Fireball and V for Heal with one storage slot. The owner reported that Barrier and Fireball stayed separate and the other fingers did not start drawing. L recognition was better with their dominant right hand. Raising the index finger added an unwanted upward stroke, and pointing at the camera sometimes interrupted drawing.
+The original single-slot lab supported L for Fireball and V for Heal. The owner reported that Barrier and Fireball stayed separate and the other fingers did not start drawing. L recognition was better with their dominant right hand. Raising the index finger added an unwanted upward stroke, and pointing at the camera sometimes interrupted drawing.
+
+The five-slot lab now counts target matches, other completed strokes and cancellations separately. Automated tests cover the tally. Pending check — try ten strokes per target with each hand, record the displayed fraction and cancellations, compare tracked frames per second and verify the fingertip marker follows the mirrored preview. Frame delay measures from animation frame timestamp through local detection and drawing commands. It excludes camera capture and display latency. Repeat with the same lighting in the arena.
 
 The prototype waits for the fingertip to settle and can resume after a brief tracking gap near the end of the stroke. Automated checks cover those behaviors and isolation from Barrier.
 

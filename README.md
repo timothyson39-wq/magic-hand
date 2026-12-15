@@ -51,7 +51,9 @@ From the repository root, run `node lab/serve.mjs` and open [the local lab](http
 
 The lab is an early prototype. Its pose thresholds are starting values for testing on a real webcam. See [TESTING.md](TESTING.md) for the planned experiment.
 
-To try the Fireball rune, hold a fist briefly, extend your index finger, then hold the fingertip still until **Drawing rune** appears. Draw an **L** down then right as seen in the mirrored preview, with your finger angled away from the lens. Close your fist briefly to store it. The Barrier count should stay the same. Try a V for Heal using the same start and finish. **Cast stored spell** clears the single lab slot.
+To try the Fireball rune, choose **Fireball** as your practice target. Start with a fist, extend your index finger and wait for **Drawing rune**. Draw an **L** down then right in the mirrored preview. Close your fist to store it. The Barrier count should stay the same.
+
+The lab fills five slots in order. Click a slot, press 1–5 or scroll over the slots. **Cast stored spell** clears just the selected slot. Recognition still counts when all slots are full. Changing the target clears the practice tally. Reset or restarting the camera clears all counts and slots. Optional landmarks and results stay in the browser.
 
 ### Sign in and save runs
 

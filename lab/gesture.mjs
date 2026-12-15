@@ -38,6 +38,21 @@ export function classifyPose(landmarks) {
   return 'other';
 }
 
+// Aggregate counts only. No landmarks, strokes or camera images are retained.
+export function createPracticeStats(target = '') {
+  let attempts = 0;
+  let matched = 0;
+  let canceled = 0;
+  return (result, spell) => {
+    if (result === 'canceled') canceled++;
+    if (result === 'matched' || result === 'unrecognized') {
+      attempts++;
+      if (result === 'matched' && (!target || target === spell)) matched++;
+    }
+    return { attempts, matched, canceled };
+  };
+}
+
 export function createLabDetector() {
   const detectBarrier = createBarrierDetector();
   let poseSince;

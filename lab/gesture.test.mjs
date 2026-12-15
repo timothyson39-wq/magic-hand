@@ -1,6 +1,18 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { classifyPose, createBarrierDetector, createLabDetector } from './gesture.mjs';
+import { classifyPose, createBarrierDetector, createLabDetector, createPracticeStats } from './gesture.mjs';
+
+test('practice counts incorrect matches and rejected strokes but separates cancellations', () => {
+  const tally = createPracticeStats('Leap');
+  tally('matched', 'Blink');
+  tally('unrecognized', null);
+  tally('matched', 'Leap');
+  tally('canceled', null);
+  assert.deepEqual(tally(), { attempts: 3, matched: 1, canceled: 1 });
+  const fresh = createPracticeStats();
+  assert.deepEqual(fresh(), { attempts: 0, matched: 0, canceled: 0 });
+  assert.equal(fresh('matched', 'Haste').matched, 1);
+});
 
 const extended = [[0, 0], [1, 0], [2, 0], [3, 0.65]];
 const partiallyExtended = [[0, 0], [1, 0], [1.7, 0.5], [1.7, 1.36]];

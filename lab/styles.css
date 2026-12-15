@@ -25,3 +25,13 @@ button:focus-visible { outline: 2px solid #f0c579; outline-offset: 4px; }
 button:enabled { cursor: pointer; }
 #feedback { font-weight: 700; color: #f0c579; }
 .privacy { color: #b9c2bb; margin-bottom: 0; }
+main { margin-block: 1.5rem; }
+header { margin-bottom: 1rem; }
+summary { color: #f0c579; cursor: pointer; }
+select { font: inherit; padding: .25rem; margin-left: .35rem; }
+#slots { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .3rem; }
+#slots button { font-size: .83rem; border-radius: .35rem; padding: .3rem 0; margin: 0; background: #121617; border: 2px solid #46524d; }
+#slots button[aria-pressed=true] { border-color: #f0c579; color: #f0c579; }
+#slots span { display: block; font-weight: bold; }
+#results, #performance { color: #b9c2bb; font-variant-numeric: tabular-nums; }
+#rune-status { margin-bottom: .45rem; }
