@@ -27,6 +27,8 @@ From the repository root, run `node lab/serve.mjs` and open [the local arena](ht
 
 The outdoor training field keeps the same flat 24 × 20 meter play area. Low stone walls mark the movement limits, even during Leap. Colored banners mark the four sides, and the central ring shows a 3-meter radius for practicing Burst from the center. Pines and hills are scenery outside the boundary. Restart any server already running before this update so it serves the new field module.
 
+Optional sound starts off. Select **Sound off** to enable short synthesized cues for enemy warnings, spell storage and casting, damage, blocks, pickups and wave clears. Press Esc to change the setting. No microphone or audio files are needed.
+
 Leaving the arena window pauses the run. Esc pauses tracking while the camera can remain enabled. Switching to another tab or minimizing the browser turns the camera off in both the arena and the lab. Re-enable it when you return, then select **Resume arena** to continue a paused game.
 
 The Swordsman walks toward you, raises its sword, and swings after a 0.8-second wind-up. Use WASD to move out of reach or choose **Enable webcam** before entering to use Barrier. Show an open palm until **Barrier ready** appears, then close your fist as the sword goes up. A Barrier lasts one second and absorbs one hit. An unblocked hit costs 25 health. At zero health, select **Restart arena** to try again.

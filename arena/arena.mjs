@@ -1,3 +1,4 @@
+import { combatSounds, createSound } from './sound.mjs';
 import { buildField } from './field.mjs';
 import { advancePlayer, arena, createMouseLook, eyeLevel, takeOff } from './movement.mjs';
 import { advanceEncounter, attackWarnings, battleMage, castBarrier, castBurst, duel, moveAroundEnemies } from './swordsman.mjs';
@@ -56,6 +57,17 @@ const burstRing = document.querySelector('#burst-ring');
 const burstResult = document.querySelector('#burst-result');
 const runeStatus = document.querySelector('#rune');
 const cameraButton = document.querySelector('#camera-toggle');
+const sound = createSound(window.AudioContext);
+const soundButton = document.querySelector('#sound-toggle');
+soundButton.hidden = !window.AudioContext;
+soundButton.addEventListener('click', async () => {
+  soundButton.disabled = true;
+  const enabled = await sound.toggle();
+  soundButton.setAttribute('aria-pressed', String(enabled));
+  soundButton.textContent = enabled ? 'Sound on' : 'Sound off';
+  soundButton.disabled = false;
+  if (enabled) sound.play('stored');
+});
 const cameraStatus = document.querySelector('#camera-status');
 const handPreview = document.querySelector('#hand-preview');
 const handView = document.querySelector('#hand-view');
@@ -134,13 +146,18 @@ const handCamera = createHandCamera(handPreview, {
     handVisible = pose !== 'missing';
     barrierReady = gesture.barrier.ready;
     burstArmed = Boolean(gesture.burstArmed);
-    if (gesture.burst) run = castBurst(run, position);
+    if (gesture.burst) {
+      const previous = run;
+      run = castBurst(run, position);
+      if (run !== previous) sound.play('burst');
+    }
     if (gesture.barrier.cast) run = castBarrier(run);
     runePhase = gesture.phase;
     drawTrail(gesture.stroke);
     if (gesture.result === 'matched') {
       const index = run.slots.indexOf(null);
       run = storeSpell(run, gesture.spell);
+      if (index >= 0) sound.play('stored');
       runeNotice = index < 0 ? 'All five slots full' : gesture.spell + ' stored in slot ' + (index + 1);
       updateSlots();
     } else if (gesture.result) {
@@ -209,6 +226,13 @@ function movementInput() {
 
 function fireStoredSpell() {
   if (!isPlaying() || runePhase) return;
+  const selected = run.selected;
+  const spell = run.slots[selected];
+  releaseSelectedSpell();
+  if (spell && !run.slots[selected]) sound.play(spell === 'Heal' ? 'heal' : 'cast');
+}
+
+function releaseSelectedSpell() {
   if (run.slots[run.selected] === 'Leap') {
     const next = castLeap(run, position, movementInput());
     runeNotice = next.run === run ? 'Airborne · Leap kept' : 'Leap cast';
@@ -701,6 +725,7 @@ async function start() {
         camera.position.set(position.x, eyeLevel(position), position.z);
         camera.rotation.set(rotation.pitch, rotation.yaw, 0);
         const previousHealth = run.health;
+        const beforeStep = run;
         run = recordCombatTime(run, seconds);
         run = advanceEncounter(run, position, seconds);
         updateBarrierHud();
@@ -722,6 +747,9 @@ async function start() {
         }
         if (run.health) run = collectCoins(run, position);
         renderWarnings(seconds, run.health < previousHealth);
+        if (soundButton.getAttribute('aria-pressed') === 'true') {
+          for (const cue of combatSounds(beforeStep, run)) sound.play(cue);
+        }
         updateRunHud();
         renderCoins(run.coins, seconds);
       }

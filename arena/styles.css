@@ -64,6 +64,8 @@ button:focus-visible { outline: 2px solid #f1ead8; outline-offset: 4px; }
 #hand-preview, #rune-trail { position: absolute; width: 100%; height: 100%; object-fit: contain; }
 #hand-preview { transform: scaleX(-1); }
 #camera-toggle { margin: .5rem 0 0 .35rem; background: #dce7e1; }
+#sound-toggle { margin-top: .5rem; background: #344641; color: #f1ead8; }
+#sound-toggle[aria-pressed="true"] { color: #17201e; background: #a8dfbe; }
 #camera-status { font-size: .9rem; color: #c4d0c9; margin-bottom: 0; }
 #account-link { color: #edc27c; text-underline-offset: .2em; }
 #save-status { color: #c4d0c9; }
