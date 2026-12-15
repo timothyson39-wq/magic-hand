@@ -124,6 +124,32 @@ test('a smaller, rounded L survives a brief loss when the index returns near the
   assert.equal(detect('fist', 800).result, 'matched');
 });
 
+test('uncertain poses cannot bypass the resume radius or extend the tracking grace period', () => {
+  for (const [time, x] of [[690, 0.89], [800, 0.51]]) {
+    const detect = createLabDetector();
+    drawRune(detect, lPath);
+    detect('missing', 560);
+    assert.equal(detect('other', 600).phase, 'paused');
+    assert.equal(detect('point', 640).phase, 'paused');
+    const result = detect('point', time, { x, y: 0.5 });
+    assert.equal(result.result, 'canceled');
+    assert.equal(result.spell, null);
+    assert.equal(result.barrier.cast, false);
+  }
+});
+
+test('brief uncertainty after lost tracking allows a nearby point or intentional fist finish', () => {
+  for (const resume of [true, false]) {
+    const detect = createLabDetector();
+    drawRune(detect, lPath);
+    detect('missing', 560);
+    detect('other', 580);
+    if (resume) assert.equal(detect('point', 620, { x: 0.51, y: 0.5 }).phase, 'drawing');
+    detect('fist', 650);
+    assert.equal(detect('fist', 750).spell, 'Fireball');
+  }
+});
+
 test('a fingertip that jumps after tracking loss cancels the stroke', () => {
   const detect = createLabDetector();
   drawRune(detect, lPath);

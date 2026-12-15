@@ -2,6 +2,10 @@
 
 **December 15, 2026.** The [account-enabled Review 2 build](REVIEW-2.md) passed 56 gameplay and gesture checks, 2 wave design comparisons, 9 backend checks and 1 simulated round through sign-out. The earlier guest prototype passed 26 separate checks. Formal recognition and performance trials are planned. The thresholds below are proposed targets.
 
+## Tracking recovery
+
+After losing the hand mid-rune, intermediate poses used to clear the pause before a fingertip was available. The original 230 ms window and resume radius now stay in effect through uncertain poses. Synthetic checks cover a distant return, a late return, a nearby return and closing the fist before the window expires. Pending webcam check — briefly point toward the camera during an L and return near its endpoint.
+
 ## Slow rune strokes
 
 Synthetic fingertip jitter caused a slow rightward line to be rejected. For rejected strokes with at least 12 samples, the detector now retries once with small local corrections capped at 0.8% of normalized coordinates. Endpoints, accepted strokes and the displayed trail are unchanged. Automated cases cover Blink, Leap and Fireball plus stationary noise, reversed travel and backtracking. Pending webcam comparison — repeat slow and fast attempts with each hand and watch for extra false matches.

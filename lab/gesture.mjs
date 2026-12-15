@@ -88,11 +88,12 @@ export function createLabDetector() {
     }
 
     if (runeSince !== undefined) {
-      if (pose === 'missing') missingSince ??= now;
-      const resuming = pose !== 'missing' && missingSince !== undefined;
-      const jumped = resuming && fingertip && pose === 'point' && stroke.length
-        && screenDistance(stroke.at(-1), fingertip) > resumeRadius;
-      const canceled = now - runeSince >= drawTimeoutMs || now - missingSince >= trackingGraceMs || jumped;
+      const hasTip = pose === 'point' && Number.isFinite(fingertip?.x) && Number.isFinite(fingertip?.y);
+      if (pose === 'missing' || (pose === 'point' && !hasTip)) missingSince ??= now;
+      // A partially tracked hand is not evidence that the fingertip returned near the trail.
+      const recovering = missingSince !== undefined;
+      const jumped = recovering && hasTip && stroke.length && screenDistance(stroke.at(-1), fingertip) > resumeRadius;
+      const canceled = now - runeSince >= drawTimeoutMs || (recovering && now - missingSince >= trackingGraceMs) || jumped;
       if (canceled || stableFist) {
         const spell = canceled ? null : recognizeRune(stroke);
         const result = canceled ? 'canceled' : spell ? 'matched' : 'unrecognized';
@@ -104,13 +105,13 @@ export function createLabDetector() {
         nextBurstArm = now + rearmAfterCastMs;
         return { barrier: quietBarrier, stroke: null, result, spell };
       }
-      if (pose === 'missing') {
+      if (recovering && !hasTip) {
         aimAnchor = undefined;
         return { barrier: quietBarrier, stroke, phase: 'paused' };
       }
       missingSince = undefined;
 
-      if (pose === 'point' && fingertip) {
+      if (hasTip) {
         if (stroke.length) {
           stroke.push(fingertip);
         } else if (!aimAnchor || screenDistance(aimAnchor, fingertip) > aimRadius) {
