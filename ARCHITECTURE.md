@@ -34,7 +34,7 @@ Proposed transition states are idle, stable pose and drawing. Treat recognition 
 
 Process camera frames, landmarks and in-progress strokes within the browser. Keep camera data out of the API, database, logs and evidence exports. Request video without audio and release camera tracks when the camera feature closes. Development uses a secure local context such as localhost and deployment needs HTTPS and camera permission. [MDN camera API](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia)
 
-Google's web example calls synchronous inference. Measure its impact on render pacing in the lab and in a representative arena. A Web Worker is a candidate if contention is material. Measure frame transfer and end-to-end latency before adopting it. [MediaPipe Hand Landmarker](https://developers.google.com/edge/mediapipe/solutions/vision/hand_landmarker?tab=Web)
+The lab and arena run [MediaPipe Hand Landmarker](https://developers.google.com/edge/mediapipe/solutions/vision/hand_landmarker?tab=Web) in a dedicated browser worker. The camera transfers at most one bitmap at a time and skips intervening frames. The worker closes each bitmap and sends back landmarks. Gesture timing uses the capture timestamp. The arena discards results older than 200 ms and invalidates pending input when paused. If the worker cannot run, the browser uses synchronous tracking at about 15 scans per second.
 
 ### Proposed persistence contract
 

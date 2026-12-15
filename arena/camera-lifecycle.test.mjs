@@ -64,3 +64,106 @@ test('hiding the tab cancels pending camera permission and releases a late strea
     }
   }
 });
+
+function cameraFixture(t) {
+  t.after(() => camera.stop());
+  function stub(name, value) {
+    const original = Object.getOwnPropertyDescriptor(globalThis, name);
+    Object.defineProperty(globalThis, name, { configurable: true, value });
+    t.after(() => {
+      if (original) Object.defineProperty(globalThis, name, original);
+      else delete globalThis[name];
+    });
+  }
+  let clock = 0, frame, presented, worker, stopped = 0, closed = 0;
+  const messages = [], results = [];
+  const track = new EventTarget();
+  track.stop = () => stopped++;
+  const stream = { getTracks: () => [track], getVideoTracks: () => [track] };
+  const video = {
+    readyState: 2, play: async () => {},
+    requestVideoFrameCallback(callback) { presented = callback; return 1; },
+    cancelVideoFrameCallback() { presented = undefined; },
+  };
+  stub('navigator', { mediaDevices: { getUserMedia: async () => stream } });
+  stub('document', new EventTarget());
+  stub('window', new EventTarget());
+  stub('HTMLMediaElement', { HAVE_CURRENT_DATA: 2 });
+  stub('performance', { now: () => clock });
+  stub('requestAnimationFrame', callback => { frame = callback; });
+  stub('cancelAnimationFrame', () => { frame = undefined; });
+  stub('OffscreenCanvas', class {});
+  stub('createImageBitmap', async () => ({ close() { closed++; } }));
+  stub('Worker', class {
+    constructor(url) {
+      assert.ok(url.pathname.endsWith('/hand-worker.mjs'));
+      worker = this;
+    }
+    postMessage(data, transfer) {
+      assert.deepEqual(transfer, [data.bitmap]);
+      messages.push(data.now);
+    }
+    terminate() { this.terminated = true; }
+    reply(data = { landmarks: [], worldLandmarks: [] }) { this.onmessage({ data }); }
+  });
+  const camera = createHandCamera(video, {
+    onStatus() {}, onFrame: (_, now) => results.push(now),
+  });
+  return {
+    camera, messages, results,
+    get closed() { return closed; },
+    get stopped() { return stopped; },
+    async start() { await camera.start(); worker.reply({ ready: true }); return worker; },
+    tick(time, fresh = true) {
+      clock = time;
+      if (fresh) presented(time, { mediaTime: time / 1000 });
+      frame(time);
+    },
+  };
+}
+
+test('only fresh frames are transferred, one at a time, with capture timestamps', async t => {
+  const f = cameraFixture(t);
+  const worker = await f.start();
+  await f.tick(0);
+  await f.tick(40);
+  await f.tick(80);
+  assert.deepEqual(f.messages, [0]);
+  worker.reply();
+  await f.tick(100, false);
+  await f.tick(120);
+  worker.reply();
+  await f.tick(135);
+  assert.deepEqual(f.messages, [0, 120]);
+  assert.deepEqual(f.results, [0, 120]);
+});
+
+test('late detections cannot cast after a pause, slow frame or camera restart', async t => {
+  const f = cameraFixture(t);
+  const first = await f.start();
+  await f.tick(0);
+  f.camera.discardPending();
+  first.reply();
+  await f.tick(100);
+  await f.tick(400);
+  first.reply();
+  await f.tick(500);
+  f.camera.stop();
+  assert.equal(first.terminated, true);
+  assert.equal(f.stopped, 1);
+  const next = await f.start();
+  await f.tick(600);
+  first.reply();
+  next.reply();
+  assert.deepEqual(f.results, [600]);
+});
+
+test('stopping during bitmap capture releases the frame without posting it', async t => {
+  const f = cameraFixture(t);
+  await f.start();
+  f.tick(0);
+  f.camera.stop();
+  await Promise.resolve();
+  assert.equal(f.closed, 1);
+  assert.deepEqual(f.messages, []);
+});

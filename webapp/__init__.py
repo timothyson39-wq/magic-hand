@@ -18,8 +18,8 @@ ARENA_FILES = {
     "arena.mjs", "styles.css", "movement.mjs", "swordsman.mjs", "field.mjs", "sound.mjs",
     "swordsman-model.mjs", "fireball.mjs", "survival.mjs", "run-history.mjs",
 }
-LAB_FILES = {"lab.mjs", "styles.css", "gesture.mjs", "hand-camera.mjs", "rune-trail.mjs"}
-SHARED_FILES = {"gesture.mjs", "hand-camera.mjs", "rune-trail.mjs"}
+SHARED_FILES = {"gesture.mjs", "hand-camera.mjs", "hand-worker.mjs", "rune-trail.mjs"}
+LAB_FILES = SHARED_FILES | {"lab.mjs", "styles.css"}
 RUN_FIELDS = ("score", "wave", "defeated", "combatMs")
 
 

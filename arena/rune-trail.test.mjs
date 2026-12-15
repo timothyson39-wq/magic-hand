@@ -25,3 +25,15 @@ test('aiming mirrors the raw finger once, then drawing and recovery follow the s
   draw(null);
   assert.deepEqual(rings, []);
 });
+
+test('idle tracking leaves an empty overlay untouched after clearing the last stroke', () => {
+  let clears = 0;
+  const brush = { clearRect() { clears++; }, beginPath() {}, stroke() {}, arc() {} };
+  const draw = createRuneTrail({ getContext: () => brush }, { videoWidth: 640, videoHeight: 480 });
+  draw(null);
+  assert.equal(clears, 0);
+  draw([], null, 'aiming', { x: 0.5, y: 0.5 });
+  draw(null);
+  draw(null);
+  assert.equal(clears, 2);
+});

@@ -87,7 +87,7 @@ class RunHistoryTests(AccountTestCase):
 
     def test_arena_and_lab_module_graphs_are_served(self):
         client = self.app.test_client()
-        pending = ["/arena/arena.mjs", "/lab/lab.mjs"]
+        pending = ["/arena/arena.mjs", "/lab/lab.mjs", "/hand-worker.mjs", "/lab/hand-worker.mjs"]
         visited = set()
         while pending:
             path = pending.pop()

@@ -1,6 +1,10 @@
 export function createRuneTrail(canvas, video) {
   const brush = canvas.getContext('2d');
+  let painted = false;
   return (stroke, landmarks, phase, tip) => {
+    const visible = Boolean(stroke?.length || landmarks?.length || (phase === 'aiming' && tip));
+    if (!visible && !painted) return;
+    painted = visible;
     if (canvas.width !== video.videoWidth) canvas.width = video.videoWidth;
     if (canvas.height !== video.videoHeight) canvas.height = video.videoHeight;
     brush.clearRect(0, 0, canvas.width, canvas.height);

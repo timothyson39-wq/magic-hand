@@ -193,11 +193,12 @@ function notifyRune(message) {
 }
 const handCamera = createHandCamera(handPreview, {
   shouldTrack: isPlaying,
-  onStatus(state, message) {
+  onStatus(state, message, mode) {
     const lostCamera = state === 'off' && webcamState === 'ready' && isPlaying();
     webcamState = state;
     cameraButton.textContent = state === 'off' ? 'Enable webcam' : 'Disable webcam';
-    cameraStatus.textContent = state === 'ready' ? 'Webcam ready for gestures and runes.'
+    cameraStatus.textContent = mode === 'fallback' ? 'Webcam ready · compatibility mode (15 FPS tracking).'
+      : state === 'ready' ? 'Webcam ready for gestures and runes.'
       : message === 'Camera off' ? cameraInstructions : message;
     if (lostCamera) pauseRun();
     else if (state === 'off') resetGesture();
@@ -233,6 +234,7 @@ const handCamera = createHandCamera(handPreview, {
 });
 
 function resetGesture() {
+  handCamera.discardPending();
   detectGesture = createLabDetector();
   barrierReady = false;
   burstArmed = false;

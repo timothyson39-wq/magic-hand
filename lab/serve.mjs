@@ -7,6 +7,7 @@ const files = new Map([
   ['/lab.mjs', ['lab.mjs', 'text/javascript']],
   ['/gesture.mjs', ['gesture.mjs', 'text/javascript']],
   ['/hand-camera.mjs', ['hand-camera.mjs', 'text/javascript']],
+  ['/hand-worker.mjs', ['hand-worker.mjs', 'text/javascript']],
   ['/rune-trail.mjs', ['rune-trail.mjs', 'text/javascript']],
   ['/arena/', ['../arena/index.html', 'text/html']],
   ['/arena/styles.css', ['../arena/styles.css', 'text/css']],

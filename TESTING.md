@@ -2,6 +2,12 @@
 
 **December 15, 2026.** The [account-enabled Review 2 build](REVIEW-2.md) passed 56 gameplay and gesture checks, 2 wave design comparisons, 9 backend checks and 1 simulated round through sign-out. The earlier guest prototype passed 26 separate checks. Formal recognition and performance trials are planned. The thresholds below are proposed targets.
 
+## Webcam frame pacing
+
+The owner reported smooth rendering with the camera off and stuttering with it on. A browser smoke test used a synthetic 640 × 480 stream with a moving shape and the real MediaPipe model. All 65 submitted frames returned from the worker. After warmup, synchronous detection blocked the main thread for 25.6 ms per scan on average. Worker results arrived after 27.5 ms on average, including capture. These measure different things. The worker frees the main thread during inference. This test did not measure arena FPS or webcam recognition.
+
+Pending in desktop Chrome — compare the same mouse turns while strafing with the camera off and on. Try Barrier, draw an L, then pause and resume while drawing. Check for smooth turns, responsive defenses and no stale spell after resume. If the pause menu shows compatibility mode, record that separately.
+
 ## Owner combat playtest and rune changes
 
 The owner confirmed Haste recognition, Lightning chains, Barrier blocks against mage orbs and jumps over knight slams. Leap now uses an inverted V (∧). Blink remains a rightward line (→). Synthetic checks cover sharp and rounded peaks and rejection of straight upward strokes. Pending webcam check — alternate ∧, V and →, then try Space followed by E with Leap selected.
