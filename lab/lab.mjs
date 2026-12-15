@@ -75,7 +75,7 @@ const handCamera = createHandCamera(video, {
     const pose = classifyPose(result.worldLandmarks[0]);
     const tip = result.landmarks[0]?.[8];
     const { barrier, stroke, phase, result: rune, spell, burst, burstArmed } = detect(pose, now, tip && { x: 1 - tip.x, y: tip.y });
-    drawTrail(stroke, markers.checked ? result.landmarks[0] : null);
+    drawTrail(stroke, markers.checked ? result.landmarks[0] : null, phase, tip);
     since ??= now;
     frames++;
     processing += Math.max(0, performance.now() - now);

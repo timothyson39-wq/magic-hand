@@ -2,6 +2,10 @@
 
 **December 15, 2026.** The [account-enabled Review 2 build](REVIEW-2.md) passed 56 gameplay and gesture checks, 2 wave design comparisons, 9 backend checks and 1 simulated round through sign-out. The earlier guest prototype passed 26 separate checks. Formal recognition and performance trials are planned. The thresholds below are proposed targets.
 
+## Fingertip guide
+
+The arena and lab use a cyan aiming circle, a gold drawing endpoint and a larger coral ring at the last tracked point during a brief loss. The dark outline improves contrast against bright backgrounds. A simulated canvas verifies mirroring, resizing, pause and cleanup. Pending webcam check — confirm the same finger location stays highlighted when the trail begins.
+
 ## Interrupted camera feed
 
 An active camera that disconnects or stops delivering fresh video for two seconds pauses the arena and clears gesture input. The timeout ignores time spent paused. A live feed with no hand visible still counts as fresh. Synthetic checks cover missing frames, duplicate frames, recovery and a long pause. Pending hardware check — unplug an active camera, verify that play pauses and resume only after restoring the feed or choosing to play without it.

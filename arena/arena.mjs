@@ -203,7 +203,7 @@ const handCamera = createHandCamera(handPreview, {
     }
     if (gesture.barrier.cast) run = castBarrier(run);
     runePhase = gesture.phase;
-    drawTrail(gesture.stroke);
+    drawTrail(gesture.stroke, null, gesture.phase, tip);
     if (gesture.result === 'matched') {
       const index = run.slots.indexOf(null);
       run = storeSpell(run, gesture.spell);
