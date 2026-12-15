@@ -2,6 +2,10 @@
 
 **December 15, 2026.** The [account-enabled Review 2 build](REVIEW-2.md) passed 56 gameplay and gesture checks, 2 wave design comparisons, 9 backend checks and 1 simulated round through sign-out. The earlier guest prototype passed 26 separate checks. Formal recognition and performance trials are planned. The thresholds below are proposed targets.
 
+## Mixed-wave regression
+
+The isolated Python journey runs ten simulated waves, collects all 51 coins from 31 defeats and ends the run in wave 11. It checks that retrying the save produces just one history row. Inputs supply aim, casts and pickup locations directly. A separate Node test checks health bars, charging effects and warning cleanup when models are reused. Neither check measures visual quality, actual gesture accuracy or combat difficulty.
+
 ## Battle Mage
 
 Automated checks cover spacing, cornered casting, charge interruption, locked aim, orb damage and cleanup, Leap, Barrier and two pickups. Pending playtest — sidestep during the pink charge in wave 3, check that the shot stays on the original line and try blocking while a second attacker approaches.

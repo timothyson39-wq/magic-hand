@@ -7,6 +7,19 @@ from webapp import test_webapp
 
 
 class ReviewJourney(test_webapp.AccountTestCase):
+    def test_mixed_wave_pickups_save_separately_from_defeats(self):
+        owner = self.register("MixedWavePlayer")
+        fixture = Path(__file__).resolve().parents[1] / "arena" / "mixed-round.fixture.mjs"
+        result = subprocess.run(
+            ["node", str(fixture)], capture_output=True, text=True, check=True, timeout=15,
+        )
+        payload = json.loads(result.stdout)
+        self.assertEqual([payload[k] for k in ("score", "wave", "defeated")], [51, 11, 31])
+        self.assertEqual(self.save(owner, payload).status_code, 201)
+        self.assertEqual(self.save(owner, payload).status_code, 200)
+        history = owner.get("/history").get_data(as_text=True)
+        self.assertEqual(history.count("<td>51</td><td>11</td><td>31</td>"), 1)
+
     def test_round_saved_once_private_after_logout_and_return(self):
         owner = self.register("ReviewPlayer")
 
