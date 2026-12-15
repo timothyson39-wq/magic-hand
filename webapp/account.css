@@ -1,0 +1,31 @@
+:root {
+  color-scheme: dark;
+  background: #121617;
+  color: #f5f2e9;
+  font: 1rem / 1.6 system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+main { width: min(50rem, 100% - 2rem); margin: 3rem auto; }
+main.account { width: min(30rem, 100% - 2rem); }
+header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+h1 { font: clamp(2rem, 5vw, 3rem) / 1.1 Georgia, serif; margin: 1rem 0; overflow-wrap: anywhere; }
+a { color: #f0c579; text-underline-offset: .2em; }
+button { font: inherit; font-weight: 650; padding: .5rem .9rem; background: #f0c579; color: #211b11; border: 0; border-radius: .3rem; cursor: pointer; }
+:focus-visible { outline: 2px solid #f0c579; outline-offset: 3px; }
+.account form { display: grid; gap: .35rem; }
+.account label { margin-top: .65rem; }
+.account input { font: inherit; padding: .5rem; border: 1px solid #646f67; border-radius: .3rem; background: #1b2121; }
+.account button { justify-self: start; margin-top: .8rem; }
+.account section { margin-block: 1.6rem; padding-block-start: .75rem; border-top: 1px solid #3a4541; }
+.account section h2 { margin: 0; font-size: 1.2rem; }
+small { color: #bec8bf; }
+.error { color: #ffb69c; }
+.bests { display: flex; flex-wrap: wrap; gap: 1rem; }
+.bests div { flex: 1 1 10rem; background: #1b2121; padding: .7rem 1rem; }
+.bests dd { margin: 0; color: #f0c579; font-size: 1.5rem; }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; text-align: left; }
+caption { text-align: left; }
+td, th { padding: .55rem; border-bottom: 1px solid #3a4541; }
+th { white-space: nowrap; }

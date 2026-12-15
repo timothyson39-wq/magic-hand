@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Run history | Magic Hand</title>
+  <link rel="stylesheet" href="/account.css">
+</head>
+<body>
+  <main>
+    <header>
+      <a href="/arena/">Magic Hand arena</a>
+      <form method="post" action="/logout">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <button type="submit">Sign out</button>
+      </form>
+    </header>
+    <h1>{{ username }}’s run history</h1>
+    <p><a href="/settings">Account settings</a></p>
+    {% if runs %}
+    <dl class="bests">
+      <div><dt>Best score</dt><dd>{{ best.score }}</dd></div>
+      <div><dt>Highest wave</dt><dd>{{ best.wave }}</dd></div>
+    </dl>
+    <div class="table-wrap">
+      <table>
+        <caption>Completed runs, newest first</caption>
+        <thead><tr><th scope="col">Score</th><th scope="col">Wave</th><th scope="col">Defeated</th><th scope="col">Combat time</th><th scope="col">Finished (UTC)</th></tr></thead>
+        <tbody>
+          {% for run in runs %}
+          <tr><td>{{ run.score }}</td><td>{{ run.wave }}</td><td>{{ run.defeated }}</td><td>{{ (run.combat_ms / 1000) | round(1) }} s</td><td>{{ run.finished_at }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p>No completed runs yet. Enter the arena and your result will be saved when the run ends.</p>
+    {% endif %}
+    <p><a href="/arena/">Play Magic Hand</a></p>
+  </main>
+</body>
+</html>

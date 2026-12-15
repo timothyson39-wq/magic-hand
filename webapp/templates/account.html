@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ 'Create account' if registering else 'Sign in' }} | Magic Hand</title>
+  <link rel="stylesheet" href="/account.css">
+</head>
+<body>
+  <main class="account">
+    <a href="/arena/">Magic Hand arena</a>
+    <h1>{{ 'Create your account' if registering else 'Sign in' }}</h1>
+    <p>Keep your run scores and highest waves in your private history.</p>
+    {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+    <form method="post">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <label for="username">Username</label>
+      <input id="username" name="username" value="{{ username }}" required maxlength="32" autocomplete="username" {% if registering %}pattern="[A-Za-z0-9_]{3,32}"{% endif %}>
+      {% if registering %}<small>3–32 letters, numbers, or underscores.</small>{% endif %}
+      <label for="password">Password</label>
+      <input id="password" type="password" name="password" required maxlength="128" autocomplete="{{ 'new-password' if registering else 'current-password' }}" {% if registering %}minlength="8"{% endif %}>
+      {% if registering %}<small>Use at least 8 characters.</small>{% endif %}
+      <button type="submit">{{ 'Create account' if registering else 'Sign in' }}</button>
+    </form>
+    <p>
+      {% if registering %}<a href="/login">Already have an account? Sign in</a>
+      {% else %}<a href="/register">Create an account</a>{% endif %}
+    </p>
+  </main>
+</body>
+</html>

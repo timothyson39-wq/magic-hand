@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Account settings | Magic Hand</title>
+  <link rel="stylesheet" href="/account.css">
+</head>
+<body>
+  <main class="account">
+    <a href="/history">Private run history</a>
+    <h1>Account settings</h1>
+    {% for message in get_flashed_messages() %}<p role="status">{{ message }}</p>{% endfor %}
+    {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+
+    <section aria-labelledby="username-heading">
+      <h2 id="username-heading">Username</h2>
+      <form method="post">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <input type="hidden" name="action" value="username">
+        <label for="username">Username</label>
+        <input id="username" name="username" value="{{ username }}" autocomplete="username" required pattern="[A-Za-z0-9_]{3,32}" maxlength="32">
+        <small>3–32 letters, numbers, or underscores.</small>
+        <button type="submit">Save username</button>
+      </form>
+    </section>
+    <section aria-labelledby="password-heading">
+      <h2 id="password-heading">Password</h2>
+      <form method="post">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <input type="hidden" name="action" value="password">
+        <label for="current-password">Current password</label>
+        <input id="current-password" name="current_password" type="password" autocomplete="current-password" maxlength="128" required>
+        <label for="new-password">New password</label>
+        <input id="new-password" name="new_password" type="password" autocomplete="new-password" minlength="8" maxlength="128" required>
+        <small>Use at least 8 characters.</small>
+        <button type="submit">Change password</button>
+      </form>
+    </section>
+  </main>
+</body>
+</html>
