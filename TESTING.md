@@ -1,6 +1,6 @@
 # Magic Hand — Test plan
 
-**December 15, 2026.** The [Review 2 checkpoint](REVIEW-2.md) passed 26 automated checks. The later build through Blink passed 56 gameplay checks and 9 backend checks. Formal recognition and performance trials are planned. The thresholds below are proposed targets.
+**December 15, 2026.** The [account-enabled Review 2 build](REVIEW-2.md) passed 56 gameplay and gesture checks, 2 wave design comparisons, 9 backend checks and 1 simulated round through sign-out. The earlier guest prototype passed 26 separate checks. Formal recognition and performance trials are planned. The thresholds below are proposed targets.
 
 ## Blink playtest
 

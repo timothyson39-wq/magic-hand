@@ -1,6 +1,6 @@
 # Magic Hand — Roadmap and review milestones
 
-**December 15, 2026.** The owner reported completing the Career Research cross-links and submitting Review 1. The [Review 2 guide](REVIEW-2.md) documents the first playable checkpoint and separates later development. Exact Canvas requirements for Review 2 remain unverified.
+**December 15, 2026.** The owner reported submitting Review 1. The live research links work in both directions. The [Review 2 guide](REVIEW-2.md) follows the [Canvas assignment](https://njit.instructure.com/courses/70712/assignments/769199) and uses the account-enabled build on progress. Classmate evidence remains pending.
 
 ## Dream, Promise and Experiment
 
@@ -20,7 +20,7 @@
 
 ## Development phases
 
-The final playable game is the project priority. Each phase yields something the owner can run or inspect. Review 1 uses the planning record. The Creative handoff places the first playable implementation slice in Review 2, subject to Canvas verification.
+The first playable prototype established the combat loop. Review 2 also requires registration, sign-in, a saved result and sign-out, so it includes account work from phase 6.
 
 | Phase | Work and exit evidence | Depends on |
 | --- | --- | --- |
