@@ -4,6 +4,8 @@ export const arena = Object.freeze({
   playerRadius: 0.38,
   eyeHeight: 1.65,
   speed: 5,
+  hasteMultiplier: 1.65,
+  hasteDuration: 5,
   blinkDistance: 5,
   mouseSensitivity: 0.0016,
 });
@@ -45,11 +47,13 @@ export function blinkDestination(position, yaw, enemies, clearance) {
   };
 }
 
-export function movePlayer(position, yaw, forward, right, seconds) {
+export function movePlayer(position, yaw, forward, right, seconds, hasteLeft = 0) {
   const inputLength = Math.hypot(forward, right);
   if (!inputLength) return position;
 
-  const stride = arena.speed * Math.min(seconds, maxFrameSeconds) / inputLength;
+  const dt = Math.min(seconds, maxFrameSeconds);
+  const boosted = Math.min(dt, hasteLeft);
+  const stride = arena.speed * (dt + boosted * (arena.hasteMultiplier - 1)) / inputLength;
   const sine = Math.sin(yaw);
   const cosine = Math.cos(yaw);
   return {

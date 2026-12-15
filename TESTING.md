@@ -2,6 +2,10 @@
 
 **December 15, 2026.** The [account-enabled Review 2 build](REVIEW-2.md) passed 56 gameplay and gesture checks, 2 wave design comparisons, 9 backend checks and 1 simulated round through sign-out. The earlier guest prototype passed 26 separate checks. Formal recognition and performance trials are planned. The thresholds below are proposed targets.
 
+## Haste
+
+The prototype uses a right-facing chevron. Synthetic checks cover two stroke shapes, spacing from other runes, speed, expiry, duplicates and wave carry-over. Pending webcam check — alternate Haste with V and Z, compare travel distance, and check pause and preparation timing.
+
 ## Chain lightning and enemy health
 
 Automated checks cover 50 damage per target, a 4-meter jump limit, four targets per bolt, overlapping casts, Fireball finishing a wounded enemy and one coin per defeat. Pending visual check — in wave 2, let both enemies approach within 4 meters of each other. Cast one Z and look for a blue arc and two half-full red bars. Cast again while they remain grouped. Confirm both bars disappear, two coins drop and the next wave starts with no bars.

@@ -165,6 +165,26 @@ function matchesHeal(stroke, distances) {
   return false;
 }
 
+function matchesHaste(stroke, distances) {
+  // A right-facing chevron has two downward legs and returns near its initial x.
+  const start = stroke[0];
+  const end = stroke.at(-1);
+  const height = end.y - start.y;
+  if (height < 0.14 || Math.abs(start.x - end.x) > height * 0.4) return false;
+  for (let i = 1; i < stroke.length - 1; i++) {
+    const tip = stroke[i];
+    const first = tip.y - start.y;
+    const second = end.y - tip.y;
+    if (Math.min(first, second) < height * 0.25) continue;
+    const reach = tip.x - Math.max(start.x, end.x);
+    if (reach < height * 0.25 || reach > height * 1.6) continue;
+    if (screenDistance(start, tip) < distances[i] * 0.8) continue;
+    if (screenDistance(tip, end) < (distances.at(-1) - distances[i]) * 0.8) continue;
+    return true;
+  }
+  return false;
+}
+
 function matchesBlink(stroke, length) {
   const start = stroke[0];
   const end = stroke.at(-1);
@@ -217,6 +237,7 @@ function recognizeRune(stroke) {
   }
 
   if (matchesBolt(stroke, distances)) return 'Lightning Bolt';
+  if (matchesHaste(stroke, distances)) return 'Haste';
   if (matchesHeal(stroke, distances)) return 'Heal';
   const totalLength = distances.at(-1);
   if (stroke.length < 5) return matchesBlink(stroke, totalLength) ? 'Blink' : null;

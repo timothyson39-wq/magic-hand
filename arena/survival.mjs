@@ -1,5 +1,5 @@
 import { createSwordsman, duel } from './swordsman.mjs';
-import { blinkDestination } from './movement.mjs';
+import { arena, blinkDestination } from './movement.mjs';
 
 const pickupRadius = 0.75;
 export const maxSwordsmenPerWave = 4;
@@ -11,7 +11,7 @@ export function createRun() {
     wave: 1, phase: 'combat', score: 0, defeated: 0, health: duel.health,
     barrierLeft: 0, burstLeft: 0, enemies: [createSwordsman(0, 3.5, Math.PI)], combatMs: 0, coins: [],
     slots: Array(slotCount).fill(null), selected: 0,
-    fireballs: [], chains: [], burst: null,
+    fireballs: [], chains: [], burst: null, hasteLeft: 0,
   };
 }
 
@@ -40,6 +40,9 @@ export function spendSelectedSpell(run) {
   if (spell === 'Heal') {
     if (health >= duel.health) return run;
     health = Math.min(duel.health, health + healAmount);
+  } else if (spell === 'Haste') {
+    if (run.hasteLeft > 0) return run;
+    run = { ...run, hasteLeft: arena.hasteDuration };
   } else if (spell !== 'Blink' && run.phase !== 'combat') return run;
   const slots = run.slots.slice();
   slots[run.selected] = null;

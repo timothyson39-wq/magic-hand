@@ -21,6 +21,7 @@ const accountLink = document.querySelector('#account-link');
 const controls = document.querySelector('#controls');
 const reticle = document.querySelector('#reticle');
 const health = document.querySelector('#health');
+const hasteStatus = document.querySelector('#haste');
 const hud = document.querySelector('#hud');
 const runScore = document.querySelector('#run-score');
 const wavePrompt = document.querySelector('#wave-prompt');
@@ -70,6 +71,7 @@ function updateSlots() {
     item.classList.toggle('filled', Boolean(run.slots[index]));
     item.classList.toggle('heal', run.slots[index] === 'Heal');
     item.classList.toggle('blink', run.slots[index] === 'Blink');
+    item.classList.toggle('haste', run.slots[index] === 'Haste');
     item.setAttribute('aria-current', String(index === run.selected));
   });
 }
@@ -79,7 +81,7 @@ let dragPointer;
 const isLocked = () => document.pointerLockElement === canvas;
 const isPlaying = () => run.health > 0 && (isLocked() || dragMode);
 const cameraInstructions = 'Enable the webcam for spells. Camera frames stay on this device.';
-const runePhaseLabels = { aiming: 'Hold still to start the rune', drawing: 'L Fireball · V Heal · → Blink · Z Bolt', paused: 'Tracking paused · return to the trail' };
+const runePhaseLabels = { aiming: 'Hold still to start the rune', drawing: 'L Fireball · V Heal · → Blink · Z Bolt · > Haste', paused: 'Tracking paused · return to the trail' };
 let webcamState = 'off';
 let barrierReady = false;
 let burstArmed = false;
@@ -169,6 +171,13 @@ function updateBarrierHud() {
 
 function fireStoredSpell() {
   if (!isPlaying() || runePhase) return;
+  if (run.slots[run.selected] === 'Haste') {
+    const next = spendSelectedSpell(run);
+    runeNotice = next === run ? 'Already fast · Haste kept' : 'Haste cast';
+    run = next;
+    updateSlots();
+    return;
+  }
   if (run.slots[run.selected] === 'Blink') {
     const next = castBlink(run, position, rotation.yaw);
     if (next.run === run) {
@@ -215,6 +224,11 @@ function fireStoredSpell() {
 }
 
 function updateRunHud() {
+  hasteStatus.hidden = run.hasteLeft <= 0;
+  if (!hasteStatus.hidden) {
+    const hasteText = 'Haste · ' + (Math.ceil(run.hasteLeft * 10) / 10).toFixed(1) + 's';
+    if (hasteStatus.textContent !== hasteText) hasteStatus.textContent = hasteText;
+  }
   const score = 'Wave ' + run.wave + ' · Score ' + run.score + ' · Enemies left ' + run.enemies.length;
   if (runScore.textContent !== score) runScore.textContent = score;
   wavePrompt.hidden = run.phase !== 'prepare';
@@ -637,7 +651,7 @@ async function start() {
         const seconds = Math.min(engine.getDeltaTime() / 1000, 0.05);
         lightning.update(seconds);
         rotation = mouseLook.apply(rotation, seconds);
-        const moved = movePlayer(position, rotation.yaw, forward, right, seconds);
+        const moved = movePlayer(position, rotation.yaw, forward, right, seconds, run.hasteLeft);
         position = moveAroundEnemies(position, moved, run.enemies);
         camera.position.set(position.x, arena.eyeHeight, position.z);
         camera.rotation.set(rotation.pitch, rotation.yaw, 0);

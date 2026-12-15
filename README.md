@@ -38,6 +38,8 @@ For **Lightning Bolt**, draw a Z in one stroke in the mirrored preview. Move rig
 
 After a hit defeats a Swordsman, walk over its coin to add one point. All Swordsmen in a wave spawn together on the far side of the arena: one on wave 1, two on waves 2–3, three on waves 4–5, and four from wave 6 onward. Each Swordsman has 100 HP. A Fireball deals 100 damage to the first enemy in its path. Barrier absorbs one hit even if several swings land together. After the last Swordsman falls, you have unlimited time to prepare another rune. Press **N** when you are ready. Health, all stored spells, and uncollected coins carry over. At zero health, the entry screen shows the final score and wave.
 
+For **Haste**, draw a right-facing chevron (&gt;) from the upper left toward the right and back down-left. The teal slot boosts movement by 65% for five seconds of active play. The timer includes preparation and freezes on pause. Recasting while active keeps the copy.
+
 ### Run the local Gesture Lab
 
 From the repository root, run `node lab/serve.mjs` and open [the local lab](http://127.0.0.1:4173/). Use a desktop browser with a webcam and an internet connection for the MediaPipe runtime and model. Select **Start camera** and allow access. Show an open palm until **Barrier ready** appears, then make a fist. The count should increase once. Try holding the fist, moving normally, and moving your hand out of frame before returning with a fist. Those actions should leave the count unchanged. **Stop camera** releases the webcam.

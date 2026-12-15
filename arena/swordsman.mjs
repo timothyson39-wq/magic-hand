@@ -115,7 +115,8 @@ export function advanceEncounter(run, player, seconds) {
     }
   }
   const burstLeft = Math.max(0, run.burstLeft - seconds);
-  return { ...run, enemies, health, barrierLeft: Math.max(0, barrierLeft - seconds),
+  return { ...run, enemies, health, hasteLeft: Math.max(0, run.hasteLeft - seconds),
+    barrierLeft: Math.max(0, barrierLeft - seconds),
     burstLeft: burstLeft < 1e-9 ? 0 : burstLeft };
 }
 
