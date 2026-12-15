@@ -2,6 +2,10 @@
 
 **December 15, 2026.** The [account-enabled Review 2 build](REVIEW-2.md) passed 56 gameplay and gesture checks, 2 wave design comparisons, 9 backend checks and 1 simulated round through sign-out. The earlier guest prototype passed 26 separate checks. Formal recognition and performance trials are planned. The thresholds below are proposed targets.
 
+## End-of-run attack tip
+
+The results screen identifies the attack that depleted the last HP and suggests a response. The tip stays local and is excluded from saved history. Automated checks cover a swing, a slam and an orb arriving in one frame with and without Barrier. Pending visual check — verify the result and retry button are easy to find after a defeat.
+
 ## Crowded wall collisions
 
 Three aligned enemies pushed against a side wall could end the cast only 0.73 meters apart. Coincident bodies now spread along the wall, with bounded extra passes for a packed group. The new test checks all four walls against the 0.9-meter spacing rule. Pending visual check — push a group toward a corner and check for overlapping armor.

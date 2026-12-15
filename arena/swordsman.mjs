@@ -241,6 +241,7 @@ export function advanceEncounter(run, player, seconds, start = player) {
   let { health, barrierLeft } = run;
   let blockLeft = Math.max(0, run.blockLeft - seconds);
   let blockKind = blockLeft ? run.blockKind : null;
+  let fatalAttack = null;
   for (const hit of hits.sort((a, b) => a.time - b.time)) {
     if (barrierLeft > hit.time) {
       if (hit.enemy) hit.enemy.blocked = true;
@@ -249,10 +250,14 @@ export function advanceEncounter(run, player, seconds, start = player) {
       barrierLeft = 0;
     } else {
       health = Math.max(0, health - hit.damage);
+      if (health === 0) {
+        fatalAttack = hit.enemy?.kind ?? 'mage';
+        break;
+      }
     }
   }
   const burstLeft = Math.max(0, run.burstLeft - seconds);
-  return { ...run, enemies, health, orbs, blockLeft, blockKind, hasteLeft: Math.max(0, run.hasteLeft - seconds),
+  return { ...run, enemies, health, orbs, blockLeft, blockKind, fatalAttack, hasteLeft: Math.max(0, run.hasteLeft - seconds),
     barrierLeft: Math.max(0, barrierLeft - seconds),
     burstLeft: burstLeft < 1e-9 ? 0 : burstLeft };
 }

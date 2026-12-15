@@ -1,6 +1,26 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { completedRun, restartAction, runSummary, saveCompletedRun } from './run-history.mjs';
+import { advanceEncounter, castBarrier, createEnemy, enemyStats } from './swordsman.mjs';
+
+test('only the first lethal unblocked hit determines the local retry tip', () => {
+  const player = { x: 0, z: 0 };
+  const charging = (kind, delay) => ({
+    ...createEnemy(kind, 0, 1.5, Math.PI), phase: 'wind-up', elapsed: enemyStats(kind).windUpSeconds - delay,
+  });
+  const run = { ...createRun(), health: 10,
+    enemies: [charging('knight', 0.04), charging('swordsman', 0.02)],
+    orbs: [{ position: { x: 0, z: 0.6 }, x: 0, z: -1 }],
+  };
+  const orb = advanceEncounter(run, player, 0.05);
+  assert.match(runSummary(orb), /Battle Mage orb/);
+  const swing = advanceEncounter(castBarrier(run), player, 0.05);
+  assert.match(runSummary(swing), /Swordsman/);
+  const slam = advanceEncounter(castBarrier({ ...run, orbs: [] }), player, 0.05);
+  assert.match(runSummary(slam), /Heavy Knight/);
+  assert.equal('fatalAttack' in completedRun('sample', slam), false);
+  assert.equal(advanceEncounter(run, player, 0.001).fatalAttack, null);
+});
 
 test('post-run summary shows combat minutes and seconds separately from score and kills', () => {
   assert.equal(runSummary({ score: 51, wave: 11, defeated: 31, combatMs: 125999 }),
