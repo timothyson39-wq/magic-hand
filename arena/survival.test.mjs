@@ -1,16 +1,16 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { advanceEncounter, duel } from './swordsman.mjs';
-import { collectCoins, createRun, defeatSwordsman, startNextWave } from './survival.mjs';
+import { collectCoins, createRun, defeatEnemy, startNextWave } from './survival.mjs';
 
 test('each enemy drops one coin and scoring requires picking it up', () => {
   const run = createRun();
   const [enemy] = run.enemies;
-  const cleared = defeatSwordsman(run, enemy);
+  const cleared = defeatEnemy(run, enemy);
   assert.equal(cleared.phase, 'prepare');
   assert.equal(cleared.score, 0);
   assert.deepEqual(cleared.coins, [{ id: 1, wave: 1, x: enemy.x, z: enemy.z }]);
-  assert.equal(defeatSwordsman(cleared, enemy), cleared);
+  assert.equal(defeatEnemy(cleared, enemy), cleared);
   assert.equal(collectCoins(cleared, { x: 0, z: 0 }), cleared);
   const pickedUp = collectCoins(cleared, enemy);
   assert.equal(pickedUp.score, 1);
@@ -20,18 +20,18 @@ test('each enemy drops one coin and scoring requires picking it up', () => {
 test('wave two starts together and the surviving enemy keeps its position and attack', () => {
   const run = { ...createRun(), health: 75 };
   const player = run.enemies[0];
-  const cleared = collectCoins(defeatSwordsman(run, player), player);
+  const cleared = collectCoins(defeatEnemy(run, player), player);
   let second = startNextWave(cleared, player);
   assert.equal(second.enemies.length, 2);
   assert.ok(second.enemies.every(e => e.z < 0));
   for (let i = 0; i < 62; i++) second = advanceEncounter(second, player, 0.05);
   const [first, other] = second.enemies;
   assert.ok(second.enemies.every(e => e.phase === 'wind-up'));
-  const remaining = defeatSwordsman(second, first);
+  const remaining = defeatEnemy(second, first);
   assert.equal(remaining.phase, 'combat');
   assert.deepEqual(remaining.enemies, [other]);
   assert.equal(startNextWave(remaining, player), remaining);
-  const third = startNextWave(defeatSwordsman(remaining, other), first);
+  const third = startNextWave(defeatEnemy(remaining, other), first);
   assert.equal(third.wave, 3);
   assert.equal(third.health, 75);
   assert.equal(third.score, 1);
@@ -50,7 +50,7 @@ test('all enemies spawn and approach together with space between them, capped at
       for (const other of run.enemies) {
         if (enemy !== other) assert.ok(Math.hypot(enemy.x - other.x, enemy.z - other.z) >= duel.bodyClearance - 0.01);
       }
-      run = defeatSwordsman(run, enemy);
+      run = defeatEnemy(run, enemy);
     }
     run = startNextWave(run, player);
   }

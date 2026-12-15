@@ -3,6 +3,7 @@ import { arena } from './movement.mjs';
 export const duel = Object.freeze({
   health: 100,
   enemyHealth: 100,
+  coins: 1,
   damage: 25,
   speed: 2.25,
   approachDistance: 2,
@@ -19,6 +20,22 @@ export const duel = Object.freeze({
   burstDuration: 0.24,
 });
 
+export const heavyKnight = Object.freeze({
+  enemyHealth: 200,
+  coins: 3,
+  damage: 40,
+  speed: 1.5,
+  approachDistance: 2.4,
+  reach: 3.2,
+  swingHeight: 0.65,
+  windUpSeconds: 1.35,
+  recoverySeconds: 1.3,
+});
+
+export function enemyStats(kind) {
+  return kind === 'knight' ? heavyKnight : duel;
+}
+
 export function keepPlayerClear(previous, proposed, enemy) {
   const dx = proposed.x - enemy.x;
   const dz = proposed.z - enemy.z;
@@ -32,11 +49,15 @@ export function keepPlayerClear(previous, proposed, enemy) {
   return { x, z };
 }
 
-export function createSwordsman(x, z, yaw) {
+export function createEnemy(kind, x, z, yaw) {
   return {
-    id: Symbol('swordsman'), health: duel.enemyHealth, x, z, yaw,
+    id: Symbol(kind), kind, health: enemyStats(kind).enemyHealth, x, z, yaw,
     phase: 'approach', elapsed: 0, distanceWalked: 0, blocked: false,
   };
+}
+
+export function createSwordsman(x, z, yaw) {
+  return createEnemy('swordsman', x, z, yaw);
 }
 
 export function castBarrier(run) {
@@ -104,7 +125,7 @@ function spreadEnemies(enemies, player) {
 export function advanceEncounter(run, player, seconds) {
   if (!run.health) return run;
   const hits = [];
-  const enemies = run.enemies.map(enemy => advanceSwordsman(enemy, player, seconds, hits));
+  const enemies = run.enemies.map(enemy => advanceEnemy(enemy, player, seconds, hits));
   spreadEnemies(enemies, player);
   let { health, barrierLeft } = run;
   for (const hit of hits.sort((a, b) => a.time - b.time)) {
@@ -112,7 +133,7 @@ export function advanceEncounter(run, player, seconds) {
       hit.enemy.blocked = true;
       barrierLeft = 0;
     } else {
-      health = Math.max(0, health - duel.damage);
+      health = Math.max(0, health - hit.damage);
     }
   }
   const burstLeft = Math.max(0, run.burstLeft - seconds);
@@ -121,7 +142,8 @@ export function advanceEncounter(run, player, seconds) {
     burstLeft: burstLeft < 1e-9 ? 0 : burstLeft };
 }
 
-function advanceSwordsman(enemy, player, seconds, hits) {
+function advanceEnemy(enemy, player, seconds, hits) {
+  const stats = enemyStats(enemy.kind);
   const dx = player.x - enemy.x;
   const dz = player.z - enemy.z;
   const distance = Math.hypot(dx, dz);
@@ -140,25 +162,25 @@ function advanceSwordsman(enemy, player, seconds, hits) {
   }
 
   if (enemy.phase === 'wind-up') {
-    if (elapsed < duel.windUpSeconds) return { ...enemy, elapsed };
+    if (elapsed < stats.windUpSeconds) return { ...enemy, elapsed };
     const facing = Math.sin(enemy.yaw) * dx + Math.cos(enemy.yaw) * dz;
-    const hit = distance <= duel.reach && facing >= distance * duel.facingThreshold
-      && (player.height ?? 0) <= duel.swingHeight;
+    const hit = distance <= stats.reach && (enemy.kind === 'knight' || facing >= distance * duel.facingThreshold)
+      && (player.height ?? 0) <= stats.swingHeight;
     const swinging = { ...enemy, phase: 'recovery', elapsed: 0 };
-    if (hit) hits.push({ time: duel.windUpSeconds - enemy.elapsed, enemy: swinging });
+    if (hit) hits.push({ time: stats.windUpSeconds - enemy.elapsed, enemy: swinging, damage: stats.damage });
     return swinging;
   }
 
   if (enemy.phase === 'recovery') {
-    if (elapsed < duel.recoverySeconds) return { ...enemy, elapsed };
+    if (elapsed < stats.recoverySeconds) return { ...enemy, elapsed };
     return { ...enemy, phase: 'approach', elapsed: 0, blocked: false };
   }
 
   const yaw = distance ? Math.atan2(dx, dz) : enemy.yaw;
-  if (distance <= duel.approachDistance) return { ...enemy, yaw, phase: 'wind-up', elapsed: 0 };
+  if (distance <= stats.approachDistance) return { ...enemy, yaw, phase: 'wind-up', elapsed: 0 };
 
-  const remaining = distance - duel.approachDistance;
-  const step = Math.min(duel.speed * seconds, remaining);
+  const remaining = distance - stats.approachDistance;
+  const step = Math.min(stats.speed * seconds, remaining);
   return {
     ...enemy, yaw, phase: step === remaining ? 'wind-up' : 'approach',
     x: enemy.x + dx / distance * step,

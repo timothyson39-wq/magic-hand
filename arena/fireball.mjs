@@ -1,5 +1,5 @@
 import { arena, eyeLevel } from './movement.mjs';
-import { damageSwordsman, spendSelectedSpell } from './survival.mjs';
+import { damageEnemy, spendSelectedSpell } from './survival.mjs';
 
 const radius = 0.16;
 const speed = 12;
@@ -23,7 +23,7 @@ export function advanceFireballs(run, seconds) {
     if (projectile) flying.push(projectile);
     if (hit) {
       // Remove the target before resolving the next shot, even in the same frame.
-      run = damageSwordsman(run, hit, fireballDamage);
+      run = damageEnemy(run, hit, fireballDamage);
       if (run.phase === 'prepare') return run;
     }
   }
@@ -94,7 +94,7 @@ export function castLightning(run, position, aim) {
   const { hit, nearest } = firstImpact(origin, end, run.enemies, 0);
   let next = spendSelectedSpell(run);
   if (hit) {
-    next = damageSwordsman(next, hit, bolt.damage);
+    next = damageEnemy(next, hit, bolt.damage);
     const chain = { visited: [hit.id], source: hit, remaining: bolt.delay };
     if (next.enemies.some(enemy => enemy.id !== hit.id)) {
       next = { ...next, chains: [...next.chains, chain] };
@@ -124,7 +124,7 @@ export function advanceLightning(run, seconds) {
       }
       if (!target) break;
       arcs.push({ source, target });
-      run = damageSwordsman(run, target, bolt.damage);
+      run = damageEnemy(run, target, bolt.damage);
       if (run.phase === 'prepare') return { run, arcs };
       visited = [...visited, target.id];
       source = target;

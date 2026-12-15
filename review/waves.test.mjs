@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createRun, defeatSwordsman, startNextWave } from '../arena/survival.mjs';
+import { createRun, defeatEnemy, startNextWave } from '../arena/survival.mjs';
 
 // Experiment only. The shipped game uses the inline rule in startNextWave.
 function direct(wave) {
@@ -21,7 +21,7 @@ test('inline and Strategy agree with the intended wave schedule and the game', (
     assert.equal(direct(run.wave), count);
     assert.equal(survival(run.wave), count);
     assert.equal(run.enemies.length, count);
-    for (const enemy of run.enemies) run = defeatSwordsman(run, enemy);
+    for (const enemy of run.enemies) run = defeatEnemy(run, enemy);
     run = startNextWave(run, { x: 0, z: 0 });
   }
 });

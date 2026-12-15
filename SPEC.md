@@ -20,7 +20,7 @@ Magic Hand is a low-poly, first-person fantasy arena survival game for desktop b
 | --- | --- | --- |
 | Swordsman | Closing melee attacker | Raises sword before a quick strike |
 | Battle Mage | Keeps distance and fires projectiles | Gathers visible magic before firing |
-| Heavy Knight | Slow, durable melee threat | Raises weapon and shows a red ground indicator before an area attack |
+| Heavy Knight | Slow, durable melee threat | Prototype wave 5, 200 HP. A red 3.2-meter circle warns of a 40-damage slam after 1.35 seconds. Jump clear, interrupt, block or retreat. |
 
 The approved initial coin drops are 1, 2 and 3 for Swordsman, Battle Mage and Heavy Knight respectively. Keep these tunable. Exact wave counts, escalation formula, attack timings, damage and health values for enemies are open.
 

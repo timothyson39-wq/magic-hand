@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  createRun, cycleSlot, defeatSwordsman, spellKey, spendSelectedSpell, startNextWave, storeSpell,
+  createRun, cycleSlot, defeatEnemy, spellKey, spendSelectedSpell, startNextWave, storeSpell,
 } from './survival.mjs';
 
 test('scroll cycles through all five slots including gaps, in both directions', () => {
@@ -45,7 +45,7 @@ test('Heal can be stored and cast repeatedly during combat and preparation', () 
   let run = { ...createRun(), health: 10 };
   run = spendSelectedSpell(storeSpell(run, 'Heal'));
   assert.equal(run.health, 35);
-  run = defeatSwordsman(run, run.enemies[0]);
+  run = defeatEnemy(run, run.enemies[0]);
   for (const expected of [60, 85, 100]) {
     run = spendSelectedSpell(storeSpell(run, 'Heal'));
     assert.equal(run.health, expected);
@@ -56,7 +56,7 @@ test('Heal can be stored and cast repeatedly during combat and preparation', () 
 
 test('preparation permits Fireball storage but no firing, and a new run starts empty', () => {
   const run = createRun();
-  const cleared = defeatSwordsman(run, run.enemies[0]);
+  const cleared = defeatEnemy(run, run.enemies[0]);
   const ready = cycleSlot(storeSpell(storeSpell(cleared, 'Fireball'), 'Fireball'), 1);
   assert.equal(spendSelectedSpell(ready), ready);
   const next = startNextWave(ready, { x: 0, z: 0 });

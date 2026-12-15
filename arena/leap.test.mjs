@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { createLabDetector } from '../lab/gesture.mjs';
 import { advancePlayer, takeOff } from './movement.mjs';
 import { advanceEncounter } from './swordsman.mjs';
-import { castLeap, createRun, cycleSlot, defeatSwordsman, storeSpell } from './survival.mjs';
+import { castLeap, createRun, cycleSlot, defeatEnemy, storeSpell } from './survival.mjs';
 
 const idle = { yaw: 0, forward: 0, right: 0 };
 const origin = { x: 0, z: 0 };
@@ -27,7 +27,7 @@ test('only deliberate upward travel stores Leap', () => {
 
 test('Leap in preparation spends one copy and preserves a second one in flight', () => {
   const run = createRun();
-  const prep = defeatSwordsman(run, run.enemies[0]);
+  const prep = defeatEnemy(run, run.enemies[0]);
   const first = castLeap(storeSpell(storeSpell(prep, 'Leap'), 'Leap'), origin, idle);
   assert.equal(first.run.slots[0], null);
   const next = cycleSlot(first.run, 1);

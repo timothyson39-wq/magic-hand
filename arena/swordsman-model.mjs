@@ -1,13 +1,31 @@
-import { duel } from './swordsman.mjs';
+import { duel, enemyStats } from './swordsman.mjs';
 
-export function createSwordsmanModel(babylon, scene) {
-  const root = new babylon.TransformNode('swordsman', scene);
+export function createEnemyView(babylon, scene) {
+  const pools = new Map();
+  return enemies => {
+    for (const pool of pools.values()) pool.used = 0;
+    for (const enemy of enemies) {
+      if (!pools.has(enemy.kind)) pools.set(enemy.kind, { used: 0, models: [] });
+      const pool = pools.get(enemy.kind);
+      const render = pool.models[pool.used++] ??= createEnemyModel(babylon, scene, enemy.kind);
+      render(enemy);
+    }
+    for (const pool of pools.values()) {
+      for (let i = pool.used; i < pool.models.length; i++) pool.models[i](null, false);
+    }
+  };
+}
+
+function createEnemyModel(babylon, scene, kind) {
+  const stats = enemyStats(kind);
+  const knight = kind === 'knight';
+  const root = new babylon.TransformNode(kind, scene);
   const material = (name, color) => {
     const result = new babylon.StandardMaterial(name, scene);
     result.diffuseColor = babylon.Color3.FromHexString(color);
     return result;
   };
-  const armor = material('iron armor', '#384c56');
+  const armor = material('iron armor', knight ? '#322f43' : '#384c56');
   const tunic = material('rust tunic', '#884733');
   const steel = material('blade steel', '#c4d3da');
   const leather = material('leather', '#302a2a');
@@ -39,10 +57,30 @@ export function createSwordsmanModel(babylon, scene) {
   box('sword arm', 0.2, 0.55, 0.22, 0, -0.25, 0, armor, swordArm);
   box('off arm', 0.2, 0.55, 0.22, 0, -0.25, 0, armor, offArm);
   box('grip', 0.065, 0.24, 0.065, 0, -0.51, 0.17, leather, swordArm);
-  box('crossguard', 0.28, 0.065, 0.09, 0, -0.63, 0.17, brass, swordArm);
-  box('blade', 0.105, 0.83, 0.045, 0, -1.06, 0.17, steel, swordArm);
-  const tip = box('blade tip', 0.075, 0.075, 0.045, 0, -1.48, 0.17, steel, swordArm);
-  tip.rotation.z = Math.PI / 4;
+  let warning;
+  if (knight) {
+    for (const side of [-1, 1]) {
+      box('pauldron', 0.36, 0.32, 0.48, side * 0.38, 1.58, 0, armor);
+      box('gilt edge', 0.37, 0.055, 0.49, side * 0.38, 1.46, 0, brass);
+    }
+    box('visor', 0.42, 0.11, 0.09, 0, 1.84, 0.2, brass);
+    box('crest', 0.095, 0.16, 0.39, 0, 2.14, 0, tunic);
+    box('hammer shaft', 0.085, 0.78, 0.085, 0, -0.93, 0.17, leather, swordArm);
+    box('hammer head', 0.62, 0.32, 0.32, 0, -1.29, 0.17, steel, swordArm);
+    warning = babylon.MeshBuilder.CreateDisc('slam area', {
+      radius: stats.reach, tessellation: 64, sideOrientation: babylon.Mesh.DOUBLESIDE,
+    }, scene);
+    warning.rotation.x = Math.PI / 2;
+    warning.material = material('slam warning', '#e83526');
+    warning.material.emissiveColor = warning.material.diffuseColor;
+    warning.material.disableLighting = true;
+    warning.isPickable = false;
+  } else {
+    box('crossguard', 0.28, 0.065, 0.09, 0, -0.63, 0.17, brass, swordArm);
+    box('blade', 0.105, 0.83, 0.045, 0, -1.06, 0.17, steel, swordArm);
+    const tip = box('blade tip', 0.075, 0.075, 0.045, 0, -1.48, 0.17, steel, swordArm);
+    tip.rotation.z = Math.PI / 4;
+  }
 
   const rightLeg = pivot('right leg pivot', 0.16, 1);
   const leftLeg = pivot('left leg pivot', -0.16, 1);
@@ -63,10 +101,18 @@ export function createSwordsmanModel(babylon, scene) {
 
   return (enemy, visible = true) => {
     root.setEnabled(visible);
-    bar.setEnabled(visible && enemy.health > 0 && enemy.health < duel.enemyHealth);
+    bar.setEnabled(visible && enemy.health > 0 && enemy.health < stats.enemyHealth);
+    if (warning) {
+      const raised = visible && enemy.phase === 'wind-up';
+      warning.setEnabled(raised);
+      if (raised) {
+        warning.position.set(enemy.x, 0.026, enemy.z);
+        warning.material.alpha = 0.13 + 0.36 * enemy.elapsed / stats.windUpSeconds;
+      }
+    }
     if (!visible) return;
     bar.position.set(enemy.x, 2.37, enemy.z);
-    fill.scaling.x = enemy.health / duel.enemyHealth;
+    fill.scaling.x = enemy.health / stats.enemyHealth;
     fill.position.x = (fill.scaling.x - 1) / 2;
     root.position.set(enemy.x, 0, enemy.z);
     root.rotation.y = enemy.yaw;
@@ -80,11 +126,11 @@ export function createSwordsmanModel(babylon, scene) {
     swordArm.rotation.x = -0.35 - stride * 0.3;
 
     if (enemy.phase === 'wind-up') {
-      const raise = Math.min(1, enemy.elapsed / (duel.windUpSeconds * 0.3));
+      const raise = Math.min(1, enemy.elapsed / (stats.windUpSeconds * 0.3));
       swordArm.rotation.x = -0.35 - 2.35 * raise;
     } else if (enemy.phase === 'recovery') {
       const swing = Math.min(1, enemy.elapsed / 0.16);
-      const settle = Math.max(0, (enemy.elapsed - 0.16) / (duel.recoverySeconds - 0.16));
+      const settle = Math.max(0, (enemy.elapsed - 0.16) / (stats.recoverySeconds - 0.16));
       swordArm.rotation.x = -2.7 + 2.65 * swing - 0.3 * settle;
     }
   };

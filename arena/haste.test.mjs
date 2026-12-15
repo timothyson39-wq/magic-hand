@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { createLabDetector } from '../lab/gesture.mjs';
 import { movePlayer } from './movement.mjs';
 import { advanceEncounter } from './swordsman.mjs';
-import { createRun, cycleSlot, defeatSwordsman, spendSelectedSpell, startNextWave, storeSpell } from './survival.mjs';
+import { createRun, cycleSlot, defeatEnemy, spendSelectedSpell, startNextWave, storeSpell } from './survival.mjs';
 
 test('right-facing chevrons store Haste without instant casts', () => {
   for (const points of [
@@ -25,7 +25,7 @@ test('right-facing chevrons store Haste without instant casts', () => {
 
 test('Haste carries into combat without stacking or wasting another copy', () => {
   let run = createRun();
-  run = defeatSwordsman(run, run.enemies[0]);
+  run = defeatEnemy(run, run.enemies[0]);
   run = spendSelectedSpell(storeSpell(storeSpell(run, 'Haste'), 'Haste'));
   assert.equal(run.hasteLeft, 5);
   const player = { x: 0, z: 0 };

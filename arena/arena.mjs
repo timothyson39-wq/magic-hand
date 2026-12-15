@@ -1,12 +1,12 @@
 import { advancePlayer, arena, createMouseLook, eyeLevel, takeOff } from './movement.mjs';
 import { advanceEncounter, castBarrier, castBurst, duel, moveAroundEnemies } from './swordsman.mjs';
-import { createSwordsmanModel } from './swordsman-model.mjs';
+import { createEnemyView } from './swordsman-model.mjs';
 import { createHandCamera } from '../hand-camera.mjs';
 import { classifyPose, createLabDetector } from '../gesture.mjs';
 import { createRuneTrail } from '../rune-trail.mjs';
 import { advanceFireballs, advanceLightning, castFireball, castLightning } from './fireball.mjs';
 import {
-  collectCoins, createRun, recordCombatTime, startNextWave, maxSwordsmenPerWave,
+  collectCoins, createRun, recordCombatTime, startNextWave,
   castBlink, castLeap, cycleSlot, spellKey, spendSelectedSpell, storeSpell,
 } from './survival.mjs';
 import { arenaAccount, completedRun, saveCompletedRun } from './run-history.mjs';
@@ -574,7 +574,7 @@ async function start() {
     const camera = new babylon.UniversalCamera('player view', new babylon.Vector3(position.x, arena.eyeHeight, position.z), scene);
     camera.minZ = 0.08;
     buildRoom(babylon, scene);
-    const models = Array.from({ length: maxSwordsmenPerWave }, () => createSwordsmanModel(babylon, scene));
+    const renderEnemies = createEnemyView(babylon, scene);
     const renderCoins = createCoinView(babylon, scene);
     const renderFireballs = createFireballView(babylon, scene);
     lightning = createLightningView(babylon, scene);
@@ -703,7 +703,7 @@ async function start() {
         updateRunHud();
         renderCoins(run.coins, seconds);
       }
-      models.forEach((render, index) => render(run.enemies[index], index < run.enemies.length));
+      renderEnemies(run.enemies);
       renderFireballs(run.fireballs);
       renderBurst(run);
       scene.render();

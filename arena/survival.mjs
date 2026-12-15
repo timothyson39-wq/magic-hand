@@ -1,8 +1,9 @@
-import { createSwordsman, duel } from './swordsman.mjs';
+import { createEnemy, createSwordsman, duel, enemyStats } from './swordsman.mjs';
 import { arena, blinkDestination, takeOff } from './movement.mjs';
 
 const pickupRadius = 0.75;
-export const maxSwordsmenPerWave = 4;
+export const maxEnemiesPerWave = 4;
+const firstKnightWave = 5;
 const slotCount = 5;
 const healAmount = 25;
 
@@ -68,22 +69,31 @@ export function recordCombatTime(run, seconds) {
   return { ...run, combatMs: run.combatMs + seconds * 1000 };
 }
 
-export function damageSwordsman(run, enemy, damage) {
-  if (damage >= enemy.health) return defeatSwordsman(run, enemy);
+export function damageEnemy(run, enemy, damage) {
+  if (damage >= enemy.health) return defeatEnemy(run, enemy);
   const enemies = run.enemies.map(target => target === enemy
     ? { ...target, health: target.health - damage } : target);
   return { ...run, enemies };
 }
 
-export function defeatSwordsman(run, enemy) {
+export function defeatEnemy(run, enemy) {
   if (!run.enemies.includes(enemy)) return run;
   const enemies = run.enemies.filter(other => other !== enemy);
   const defeated = run.defeated + 1;
-  const coin = { id: defeated, wave: run.wave, x: enemy.x, z: enemy.z };
+  // Keep the pile within one pickup radius, with a distinct ID for every coin.
+  const count = enemyStats(enemy.kind).coins;
+  const drops = Array.from({ length: count }, (_, index) => {
+    const angle = index * 2 * Math.PI / count;
+    const offset = count === 1 ? 0 : 0.32;
+    return {
+      id: index ? defeated + '-' + index : defeated, wave: run.wave,
+      x: enemy.x + Math.cos(angle) * offset, z: enemy.z + Math.sin(angle) * offset,
+    };
+  });
   return {
     ...run, enemies, phase: enemies.length ? 'combat' : 'prepare',
     ...(enemies.length ? {} : { fireballs: [], chains: [] }),
-    defeated, coins: [...run.coins, coin],
+    defeated, coins: [...run.coins, ...drops],
   };
 }
 
@@ -97,12 +107,13 @@ export function collectCoins(run, player) {
 export function startNextWave(run, player) {
   if (run.phase !== 'prepare') return run;
   const wave = run.wave + 1;
-  const count = Math.min(maxSwordsmenPerWave, 1 + Math.floor(wave / 2));
+  const count = Math.min(maxEnemiesPerWave, 1 + Math.floor(wave / 2));
   const z = player.z >= 0 ? -5 : 5;
   const spawnSpacing = 3.5;
   const enemies = Array.from({ length: count }, (_, index) => {
     const x = (index - (count - 1) / 2) * spawnSpacing;
-    return createSwordsman(x, z, Math.atan2(player.x - x, player.z - z));
+    const kind = wave >= firstKnightWave && index === 0 ? 'knight' : 'swordsman';
+    return createEnemy(kind, x, z, Math.atan2(player.x - x, player.z - z));
   });
   return { ...run, wave, phase: 'combat', enemies };
 }
