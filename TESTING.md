@@ -2,6 +2,10 @@
 
 **December 15, 2026.** The [account-enabled Review 2 build](REVIEW-2.md) passed 56 gameplay and gesture checks, 2 wave design comparisons, 9 backend checks and 1 simulated round through sign-out. The earlier guest prototype passed 26 separate checks. Formal recognition and performance trials are planned. The thresholds below are proposed targets.
 
+## Reduced spell effects
+
+The entry and pause menu follows the device's reduced-motion preference until the player overrides it for the tab. Reduced effects remove Blink zoom and flash, impact sparks and Fireball tails. Bolt uses single lines and Burst shows one fixed floor ring. Attack warnings remain visible. The entry test checks system changes and manual override. Compare all four spells visually in both modes on the target laptop.
+
 ## Drag-look clicks
 
 The fallback camera waits for five pixels of displacement before turning. Returning to the original point after a drag cannot cast. Simulated input checks release without a move event, a drag back to origin, cancellation, unrelated pointer capture loss and a small click. Pending playtest — compare click casting with drag look in a browser without pointer lock.

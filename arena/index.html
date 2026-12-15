@@ -44,13 +44,14 @@
       <p><a id="account-link" href="/login" hidden>Sign in to save runs</a></p>
       <p id="camera-status" role="status">Enable the webcam for spells. Camera frames stay on this device.</p>
       <details>
-        <summary>Mouse sensitivity</summary>
+        <summary>Mouse sensitivity and effects</summary>
         <div class="mouse-settings">
           <label for="sensitivity">Look speed</label>
           <output id="sensitivity-value" for="sensitivity">100%</output>
           <input id="sensitivity" type="range" min="50" max="150" step="5" value="100" autocomplete="off">
           <button id="sensitivity-reset" type="button">Reset to 100%</button>
         </div>
+        <p><label><input id="reduce-effects" type="checkbox" autocomplete="off"> Reduce spell motion and flashes</label></p>
       </details>
       <details>
         <summary>Enemies and scoring</summary>

@@ -60,7 +60,8 @@ test('arena boots, shows an incoming attack, pauses on blur and restarts a guest
     Color3: { FromHexString: build, Black: build },
     MeshBuilder: { CreateBox: build, CreateGround: build, CreateCylinder: build, CreateTorus: build },
   };
-  const win = Object.assign(new EventTarget(), { BABYLON: B });
+  const preference = Object.assign(new EventTarget(), { matches: true });
+  const win = Object.assign(new EventTarget(), { BABYLON: B, matchMedia: () => preference });
   globalThis.window = win;
   globalThis.document = page;
   t.after(() => { delete globalThis.document; delete globalThis.window; });
@@ -77,6 +78,14 @@ test('arena boots, shows an incoming attack, pauses on blur and restarts a guest
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(get('#enter').disabled, false, get('#status').textContent);
   assert.equal(get('#slots').childElementCount, 5);
+  const effects = get('#reduce-effects');
+  assert.equal(effects.checked, true);
+  preference.dispatchEvent(Object.assign(new Event('change'), { matches: false }));
+  assert.equal(effects.checked, false);
+  effects.checked = true;
+  effects.dispatchEvent(new Event('change'));
+  preference.dispatchEvent(Object.assign(new Event('change'), { matches: false }));
+  assert.equal(effects.checked, true);
   get('#sensitivity').value = '75';
   get('#sensitivity').dispatchEvent(new Event('input'));
   assert.equal(get('#sensitivity-value').textContent, '75%');

@@ -14,6 +14,14 @@ import {
 import { arenaAccount, completedRun, restartAction, runSummary, saveCompletedRun } from './run-history.mjs';
 
 const canvas = document.querySelector('#arena');
+const reducedEffects = document.querySelector('#reduce-effects');
+const motionPreference = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+reducedEffects.checked = Boolean(motionPreference?.matches);
+let effectsOverride = false;
+reducedEffects.addEventListener('change', () => { effectsOverride = true; });
+motionPreference?.addEventListener?.('change', event => {
+  if (!effectsOverride) reducedEffects.checked = event.matches;
+});
 const enter = document.querySelector('#enter');
 const entry = document.querySelector('#entry');
 const status = document.querySelector('#status');
@@ -324,8 +332,8 @@ function releaseSelectedSpell() {
     position = next.position;
     updateSlots();
     notifyRune('Blink cast');
-    blinkFlash.animate([{ opacity: 1 }, { opacity: 0 }], 240);
-    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (!reducedEffects.checked) {
+      blinkFlash.animate([{ opacity: 1 }, { opacity: 0 }], 240);
       canvas.animate([{ transform: 'scale(1.07)' }, { transform: 'scale(1)' }],
         { duration: 180, easing: 'ease-out' });
     }
@@ -516,10 +524,12 @@ function createBurstView(babylon, scene) {
     const age = duel.burstCooldown - run.burstLeft;
     for (const { mesh, glow, height, delay } of rings) {
       const time = age - delay;
-      const visible = Boolean(run.health && run.burst && time >= 0 && time < 0.56);
+      const visible = Boolean(run.health && run.burst && time >= 0 && time < 0.56
+        && (!reducedEffects.checked || height < 0.1));
       mesh.setEnabled(visible);
       if (!visible) continue;
-      const radius = duel.burstRadius * (1 - (1 - Math.min(1, time / 0.36)) ** 2);
+      const radius = reducedEffects.checked ? duel.burstRadius
+        : duel.burstRadius * (1 - (1 - Math.min(1, time / 0.36)) ** 2);
       mesh.position.set(run.burst.x, height, run.burst.z);
       mesh.scaling.set(radius, 1, radius);
       glow.alpha = Math.min(1, (0.56 - time) / 0.26);
@@ -531,7 +541,6 @@ function createImpactView(B, scene) {
   const marker = document.querySelector('#hit-marker');
   const pool = [];
   const duration = 0.27;
-  const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)');
   let markerLeft = 0;
   const materials = {};
   for (const [kind, tint] of [['bolt', '#9eeaff'], ['fire', '#ffbe62']]) {
@@ -569,7 +578,7 @@ function createImpactView(B, scene) {
       if (!hits.length) return;
       marker.dataset.result = hits.some(hit => hit.defeated) ? 'defeat' : 'hit';
       markerLeft = duration;
-      if (reduced?.matches) return;
+      if (reducedEffects.checked) return;
       for (const hit of hits) {
         let effect = pool.find(item => !item.left);
         if (!effect) {
@@ -612,7 +621,7 @@ function createLightningView(babylon, scene) {
       const jitter = () => (Math.random() * 2 - 1) * width * Math.sin(Math.PI * t);
       return point.add(new V(jitter(), jitter(), jitter()));
     });
-    for (const surface of [core, glow]) {
+    for (const surface of reducedEffects.checked ? [core] : [core, glow]) {
       const mesh = babylon.MeshBuilder.CreateTube('lightning', {
         path, radius: surface === core ? radius : radius * 3, tessellation: 6,
       }, scene);
@@ -630,6 +639,10 @@ function createLightningView(babylon, scene) {
       const right = new V(Math.cos(yaw), 0, -Math.sin(yaw));
       const up = new V(Math.sin(yaw) * Math.sin(pitch), Math.cos(pitch), Math.cos(yaw) * Math.sin(pitch));
       const source = V.Lerp(eye, target, 0.04).add(right.scale(0.32)).subtract(up.scale(0.24));
+      if (reducedEffects.checked) {
+        arc(source, target, 1, 0.012);
+        return;
+      }
       const path = arc(source, target, 16, 0.018);
       const spread = Math.min(0.85, V.Distance(eye, target) * 0.12);
       for (const i of [4, 8, 11]) {
@@ -640,6 +653,10 @@ function createLightningView(babylon, scene) {
     jump(source, target) {
       const start = new V(source.x, 1.4, source.z);
       const end = new V(target.x, 1.4, target.z);
+      if (reducedEffects.checked) {
+        arc(start, end, 1, 0.018);
+        return;
+      }
       const path = arc(start, end, 12, 0.028);
       arc(path[4], path[8].add(new V(0, 0.4, 0)), 5, 0.012);
       arc(path[7], path[10].subtract(new V(0, 0.32, 0)), 5, 0.009);
@@ -667,7 +684,6 @@ function createProjectileView(babylon, scene, name, diameter, color, trail = [])
     surface.disableLighting = true;
     return surface;
   });
-  const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)');
   return (shots) => {
     while (meshes.length < shots.length) {
       meshes.push(materials.map(surface => {
@@ -680,7 +696,7 @@ function createProjectileView(babylon, scene, name, diameter, color, trail = [])
     meshes.forEach((parts, index) => {
       const shot = shots[index];
       parts.forEach((mesh, i) => {
-        const sample = !shot || (i && reduced?.matches) ? null
+        const sample = !shot || (i && reducedEffects.checked) ? null
           : trail.length ? emberSample(shot, position, i) : shot.position;
         mesh.setEnabled(Boolean(sample));
         if (!sample) return;
