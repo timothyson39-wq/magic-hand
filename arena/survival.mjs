@@ -35,13 +35,19 @@ export function spellKey({ code, repeat }) {
   return null;
 }
 
+export function healPreview(run) {
+  if (run.slots[run.selected] !== 'Heal' || run.health <= 0) return null;
+  return Math.max(0, Math.min(healAmount, duel.health - run.health));
+}
+
 export function spendSelectedSpell(run) {
   const spell = run.slots[run.selected];
   if (!spell || !run.health) return run;
   let health = run.health;
   if (spell === 'Heal') {
-    if (health >= duel.health) return run;
-    health = Math.min(duel.health, health + healAmount);
+    const gain = healPreview(run);
+    if (!gain) return run;
+    health += gain;
   } else if (spell === 'Haste') {
     if (run.hasteLeft > 0) return run;
     run = { ...run, hasteLeft: arena.hasteDuration };

@@ -9,7 +9,7 @@ import { createRuneTrail } from '../rune-trail.mjs';
 import { advanceFireballs, advanceLightning, castFireball, castLightning, spellImpacts } from './fireball.mjs';
 import {
   collectCoins, createRun, pickupHint, preparationPrompt, recordCombatTime, startNextWave,
-  blinkPreview, castBlink, castLeap, cycleSlot, spellKey, spendSelectedSpell, storeSpell,
+  blinkPreview, castBlink, castLeap, cycleSlot, healPreview, spellKey, spendSelectedSpell, storeSpell,
 } from './survival.mjs';
 import { arenaAccount, completedRun, restartAction, runSummary, saveCompletedRun } from './run-history.mjs';
 
@@ -101,7 +101,19 @@ const slotViews = run.slots.map((_, index) => {
   return { item, label };
 });
 
+function updateHealth() {
+  const gain = healPreview(run);
+  const preview = gain === null ? '' : gain ? ' · Heal +' + gain : ' · Full';
+  const low = run.health <= duel.health / 4;
+  const label = 'Health ' + run.health + ' / ' + duel.health + preview + (low ? ' · Low' : '');
+  if (health.textContent !== label) health.textContent = label;
+  health.dataset.level = low ? 'low' : 'normal';
+  health.style.setProperty('--hp', 100 * run.health / duel.health + '%');
+  health.style.setProperty('--potential', 100 * (run.health + (gain ?? 0)) / duel.health + '%');
+}
+
 function updateSlots() {
+  updateHealth();
   slotViews.forEach(({ item, label }, index) => {
     const bolt = run.slots[index] === 'Lightning Bolt';
     label.textContent = bolt ? '⚡ Bolt' : run.slots[index] || 'Empty';
@@ -284,7 +296,6 @@ function releaseSelectedSpell() {
     const before = run.health;
     run = spendSelectedSpell(run);
     notifyRune(run.health === before ? 'Full health · Heal kept' : 'Heal +' + (run.health - before) + ' HP');
-    health.textContent = 'Health ' + run.health + ' / ' + duel.health;
     updateSlots();
     return;
   }
@@ -693,7 +704,6 @@ async function requestPointerLock() {
     position = { x: 0, z: -5 };
     rotation = { yaw: 0, pitch: 0 };
     status.textContent = readyText;
-    health.textContent = 'Health ' + run.health + ' / ' + duel.health;
     updateRunHud();
     enter.textContent = 'Enter arena';
   }
@@ -875,7 +885,7 @@ async function start() {
         for (let i = 0; i < steps && run.health; i++) simulateStep(dt);
         camera.position.set(position.x, eyeLevel(position), position.z);
         camera.rotation.set(rotation.pitch, rotation.yaw, 0);
-        if (run.health !== beforeStep.health) health.textContent = 'Health ' + run.health + ' / ' + duel.health;
+        if (run.health !== beforeStep.health) updateHealth();
         updateBarrierHud();
         renderWarnings(seconds, run.health < beforeStep.health);
         impacts.update(seconds);

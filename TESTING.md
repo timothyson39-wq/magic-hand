@@ -2,6 +2,10 @@
 
 **December 15, 2026.** The [account-enabled Review 2 build](REVIEW-2.md) passed 56 gameplay and gesture checks, 2 wave design comparisons, 9 backend checks and 1 simulated round through sign-out. The earlier guest prototype passed 26 separate checks. Formal recognition and performance trials are planned. The thresholds below are proposed targets.
 
+## Health and Heal preview
+
+The health bar has four segments. At 25 HP or less it turns coral and includes a low-health label. Selecting Heal previews the actual restore amount in text and a pale segment. Automated checks compare the preview with the resulting HP, including partial heals, and verify low health resets on restart. Pending visual check — compare 75 and 95 HP, then switch to another slot to clear the preview.
+
 ## Barrier feedback
 
 A blue line under “Barrier active” shows the remaining protection time. The block notice distinguishes swings, slams and magic orbs for 0.65 seconds independently of the enemy animation. Automated checks cover interruption after a block, recasting and expiry. Pending playtest — confirm the line disappears on the first hit and the notice matches the attack.

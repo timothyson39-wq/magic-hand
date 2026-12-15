@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  createRun, cycleSlot, defeatEnemy, spellKey, spendSelectedSpell, startNextWave, storeSpell,
+  createRun, cycleSlot, defeatEnemy, healPreview, spellKey, spendSelectedSpell, startNextWave, storeSpell,
 } from './survival.mjs';
 
 test('scroll cycles through all five slots including gaps, in both directions', () => {
@@ -29,6 +29,17 @@ test('five duplicates fit, casting leaves a gap and the next rune refills it', (
   assert.deepEqual(run.slots, ['Fireball', null, 'Fireball', 'Fireball', 'Fireball']);
   assert.equal(spendSelectedSpell(run), run);
   assert.equal(storeSpell(run, 'Fireball').slots[1], 'Fireball');
+});
+
+test('selected Heal preview always equals the restored amount, including partial healing', () => {
+  for (const health of [1, 25, 75, 76, 93, 100]) {
+    const ready = storeSpell({ ...createRun(), health }, 'Heal');
+    const gain = healPreview(ready);
+    assert.equal(gain, Math.min(25, 100 - health));
+    assert.equal(spendSelectedSpell(ready).health - health, gain);
+    assert.equal(healPreview(cycleSlot(ready, 1)), null);
+    assert.equal(healPreview({ ...ready, health: 0 }), null);
+  }
 });
 
 test('Heal caps at 100, preserves a full-health copy and leaves Fireball alone', () => {

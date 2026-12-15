@@ -91,13 +91,17 @@ test('arena boots, shows an incoming attack, pauses on blur and restarts a guest
   for (let i = 0; i < 240; i++) frame();
   assert.match(get('#status').textContent, /Health 100/);
   get('#enter').click();
-  for (let i = 0; i < 240; i++) frame();
+  for (let i = 0; i < 90; i++) frame();
+  assert.equal(get('#health').dataset.level, 'low');
+  assert.match(get('#health').textContent, /25 .*Low/);
+  for (let i = 0; i < 150; i++) frame();
   assert.match(get('#status').textContent, /Run ended at wave 1/);
   assert.equal(get('#warnings').hidden, true);
   assert.equal(get('#enter').textContent, 'Restart arena');
   get('#enter').click();
   frame();
   assert.equal(get('#health').textContent, 'Health 100 / 100');
+  assert.equal(get('#health').dataset.level, 'normal');
   assert.equal(get('#warnings').children[0].hidden, true);
   assert.equal(request.mock.callCount(), 1);
   assert.equal(request.mock.calls[0].arguments[0], '/api/session');

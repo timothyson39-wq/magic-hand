@@ -40,6 +40,13 @@ button:focus-visible { outline: 2px solid #f1ead8; outline-offset: 4px; }
 #hud { position: absolute; top: 1rem; left: 1rem; display: grid; justify-items: start; gap: .35rem; max-width: min(64vw, 20rem); pointer-events: none; }
 #hud p { margin: 0; padding: .32rem .65rem; border-radius: .3rem; background: #121917e8; font-variant-numeric: tabular-nums; }
 #blink-guide { color: #9edaff; border-left: 3px solid currentColor; }
+#health { --bar: #72dda2; min-width: min(14rem, 100%); }
+#health[data-level="low"] { --bar: #ff8266; color: #ffbda9; }
+#health::after {
+  content: ""; display: block; height: .45rem; margin: .22rem 0 .12rem; border-radius: 1rem;
+  background: repeating-linear-gradient(to right, transparent 0 calc(25% - 1px), #121917 0 25%),
+    linear-gradient(to right, var(--bar) var(--hp), #d9ffea var(--hp) var(--potential), #404b47 var(--potential));
+}
 #coin-hint { color: #ffe391; }
 #wave-prompt { color: #edc27c; white-space: pre-line; border-left: 3px solid currentColor; }
 #entry { max-height: calc(100dvh - 2rem); overflow-y: auto; }
