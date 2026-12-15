@@ -1,0 +1,97 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { registerHooks } from 'node:module';
+
+// Exercise the real entry point in an isolated Node test process. No browser,
+// GPU, webcam, account or downloads. Test only UI wiring and simulation state.
+class Element extends EventTarget {
+  children = [];
+  dataset = {};
+  style = { setProperty() {} };
+  classList = { toggle() {} };
+  attrs = new Map();
+  get childElementCount() { return this.children.length; }
+  append(...items) { this.children.push(...items); }
+  setAttribute(key, value) { this.attrs.set(key, value); }
+  getAttribute(key) { return this.attrs.get(key); }
+  getContext() { return { clearRect() {} }; }
+  focus() {}
+  click() { if (!this.disabled) this.dispatchEvent(new Event('click')); }
+}
+
+class Model {
+  position = { set() {} };
+  rotation = { set() {} };
+  scaling = { set() {} };
+  emissiveColor = { set() {} };
+  convertToFlatShadedMesh() {}
+  freezeWorldMatrix() {}
+  setEnabled() {}
+  static MergeMeshes(parts) { assert.ok(parts.length); return new Model(); }
+}
+
+test('arena boots, shows an incoming attack, pauses on blur and restarts a guest run', async t => {
+  const html = await readFile(new URL('index.html', import.meta.url), 'utf8');
+  const elements = new Map([...html.matchAll(/id="([^"]+)"/g)].map(m => ['#' + m[1], new Element()]));
+  const get = selector => {
+    assert.ok(elements.has(selector), 'Missing element ' + selector);
+    return elements.get(selector);
+  };
+  get('#enter').disabled = true;
+  const page = Object.assign(new EventTarget(), {
+    querySelector: get, createElement: () => new Element(),
+    head: { append(script) { script.onload(); } },
+  });
+  let frame;
+  class Engine {
+    static isSupported() { return true; }
+    runRenderLoop(step) { frame = step; }
+    getDeltaTime() { return 50; }
+  }
+  class Scene { render() {} async whenReadyAsync() {} }
+  const build = () => new Model();
+  const B = {
+    Engine, Scene, Color4: Model, Vector3: Model, StandardMaterial: Model,
+    UniversalCamera: Model, HemisphericLight: Model, Mesh: Model, TransformNode: Model,
+    Color3: { FromHexString: build, Black: build },
+    MeshBuilder: { CreateBox: build, CreateGround: build, CreateCylinder: build, CreateTorus: build },
+  };
+  const win = Object.assign(new EventTarget(), { BABYLON: B });
+  globalThis.window = win;
+  globalThis.document = page;
+  t.after(() => { delete globalThis.document; delete globalThis.window; });
+  const request = t.mock.method(globalThis, 'fetch', async () => ({ ok: false }));
+  // Both local servers route shared modules from the URL root into lab/.
+  const aliases = new Set(['../gesture.mjs', '../hand-camera.mjs', '../rune-trail.mjs']);
+  const hook = registerHooks({
+    resolve(name, context, next) {
+      return next(aliases.has(name) ? name.replace('../', '../lab/') : name, context);
+    },
+  });
+  t.after(() => hook.deregister());
+  await import('./arena.mjs');
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(get('#enter').disabled, false, get('#status').textContent);
+  assert.equal(get('#slots').childElementCount, 5);
+  get('#enter').click();
+  assert.equal(get('#entry').hidden, true);
+  for (let i = 0; i < 64; i++) frame();
+  assert.equal(get('#warnings').children[0].hidden, false);
+  win.dispatchEvent(new Event('blur'));
+  assert.equal(get('#entry').hidden, false);
+  assert.equal(get('#enter').textContent, 'Resume arena');
+  for (let i = 0; i < 240; i++) frame();
+  assert.match(get('#status').textContent, /Health 100/);
+  get('#enter').click();
+  for (let i = 0; i < 240; i++) frame();
+  assert.match(get('#status').textContent, /Run ended at wave 1/);
+  assert.equal(get('#warnings').hidden, true);
+  assert.equal(get('#enter').textContent, 'Restart arena');
+  get('#enter').click();
+  frame();
+  assert.equal(get('#health').textContent, 'Health 100 / 100');
+  assert.equal(get('#warnings').children[0].hidden, true);
+  assert.equal(request.mock.callCount(), 1);
+  assert.equal(request.mock.calls[0].arguments[0], '/api/session');
+});

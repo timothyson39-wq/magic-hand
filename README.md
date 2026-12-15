@@ -1,10 +1,10 @@
 # Magic Hand
 
-Magic Hand is a planned low-poly, first-person fantasy arena survival game for desktop browsers. Move and aim with keyboard and mouse, then use your webcam to prepare runes or cast instant spells. Survive endless waves of human enemies, collect their coins and improve your personal best.
+Magic Hand is a playable low-poly, first-person fantasy arena survival prototype for desktop browsers. Move and aim with keyboard and mouse, then use your webcam to prepare runes or cast instant spells. Survive endless waves, collect coins and improve your personal best.
 
 **Review 2** — Start with the [account-enabled demo and project record](REVIEW-2.md). Use Flask on port 4175 for the saved-result workflow. The Node server below runs the guest game only.
 
-## Planned controls
+## Prototype controls
 
 | Input | Action |
 | --- | --- |

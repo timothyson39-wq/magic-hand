@@ -2,6 +2,12 @@
 
 **Status:** Proposed architecture for a pre-production project. The planning chat selected the stack below as the baseline. Module interfaces, package versions, deployment and performance are open.
 
+## Current prototype boundaries
+
+The browser simulation keeps movement, enemy transitions, spells and wave rules separate from rendering. The field module batches static geometry by material. Its trees and hills sit outside the collision rectangle. The sound module synthesizes optional cues from combat transitions. It starts disabled and uses no microphone. The lab and arena share the same geometric stroke recognizer and camera lifecycle. The template matcher below remains a planning alternative.
+
+Both local servers use explicit lists of client assets. Add new browser modules to both lists and restart the servers after changing those lists. The Flask tests traverse local imports and check their content types. Test fixtures and private files remain outside the public routes.
+
 ## Stack and rationale
 
 | Layer | Planning baseline | Why it fits |

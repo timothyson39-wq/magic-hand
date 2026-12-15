@@ -20,6 +20,14 @@
 
 ## Development phases
 
+### Second local checkpoint · December 15
+
+**Changed** — The outdoor field retains the flat combat area. Enemy movement scales after wave 6. Directional warnings, optional synthesized sound and post-wave coin guidance support mixed encounters. Pausing suspends hand inference. Hiding the tab stops the camera. Run summaries separate score, defeats and combat time and provide an explicit choice after a failed save.
+
+**Checked** — See the [automated checks](TESTING.md#arena-startup-and-restart) for the simulated entry flow, asset routes, attack timing, sound transitions and mixed-wave save.
+
+**Next** — Restart the local server to pick up the new field and sound routes. In Chrome, verify the view at ground level and during Leap, compare early combat with wave 7 or higher, check warnings and sound together and confirm the webcam stops when switching tabs. The field, pacing and cues are reversible prototype choices. Final art, balance and real-device performance remain open.
+
 ### Local gameplay checkpoint · December 15
 
 The progress branch includes six stored runes, both instant spells, Shift sprint, E jump and all three enemy types. Space still casts. Between waves the arena previews the next lineup and counts all uncollected coins. The entry guide scrolls on short screens. These are prototype defaults awaiting laptop playtesting.

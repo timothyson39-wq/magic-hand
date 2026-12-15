@@ -2,6 +2,17 @@
 
 **December 15, 2026.** The [account-enabled Review 2 build](REVIEW-2.md) passed 56 gameplay and gesture checks, 2 wave design comparisons, 9 backend checks and 1 simulated round through sign-out. The earlier guest prototype passed 26 separate checks. Formal recognition and performance trials are planned. The thresholds below are proposed targets.
 
+## Arena startup and restart
+
+From the project root with Node 24 and the Python environment activated, run the full automated suite. The entry-point fixture uses Node module hooks to reproduce the shared paths exposed by both servers. Python uses disposable test databases.
+
+```sh
+node --test arena/*.test.mjs lab/gesture.test.mjs review/waves.test.mjs
+python -B -m unittest webapp.test_webapp review.test_journey
+```
+
+The Node entry-point check uses a simulated document, renderer and guest session. It verifies five slots, an attack warning, pause on blur, resume, game over and restart with 100 health. The Flask client checks that the local modules imported by the arena and lab are served as JavaScript. Check actual WebGL rendering, pointer lock, webcam and sound on the target laptop separately.
+
 ## End-of-run handoff
 
 The game shows wave, score, defeats and combat time on death. A failed network save offers Retry save and a separate Restart without saving action. The result lives only in the current tab until saved. Closing or refreshing the tab can lose it. Automated tests use a simulated service failure and verify the retry sends the identical result. Pending visual check — verify both actions are reachable on a short laptop screen.

@@ -5,6 +5,7 @@ import unittest
 from contextlib import closing
 from pathlib import Path
 from uuid import uuid4
+from urllib.parse import urljoin
 
 from webapp import create_app
 
@@ -83,6 +84,26 @@ class RunHistoryTests(AccountTestCase):
         self.assertEqual(client.post("/api/runs", json=row).status_code, 403)
         self.assertEqual(self.save(client, {**row, "account_id": 2}).status_code, 400)
         self.assertEqual(self.save(client, {**row, "wave": True}).status_code, 400)
+
+    def test_arena_and_lab_module_graphs_are_served(self):
+        client = self.app.test_client()
+        pending = ["/arena/arena.mjs", "/lab/lab.mjs"]
+        visited = set()
+        while pending:
+            path = pending.pop()
+            if path in visited:
+                continue
+            visited.add(path)
+            with client.get(path) as response:
+                self.assertEqual(response.status_code, 200, path)
+                self.assertIn("javascript", response.mimetype, path)
+                source = response.get_data(as_text=True)
+            for module in re.findall(r"""from\s+['"](\.[^'"]+\.mjs)['"]""", source):
+                pending.append(urljoin(path, module))
+        self.assertIn("/arena/field.mjs", visited)
+        self.assertIn("/arena/sound.mjs", visited)
+        self.assertIn("/gesture.mjs", visited)
+        self.assertIn("/lab/gesture.mjs", visited)
 
     def test_game_assets_and_private_files(self):
         browser = self.app.test_client()
