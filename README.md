@@ -2,7 +2,9 @@
 
 Magic Hand is a playable low-poly, first-person fantasy arena survival prototype for desktop browsers. Move and aim with keyboard and mouse, then use your webcam to prepare runes or cast instant spells. Survive endless waves, collect coins and improve your personal best.
 
-**Review 2** — Start with the [account-enabled demo and project record](REVIEW-2.md). Use Flask on port 4175 for the saved-result workflow. The Node server below runs the guest game only.
+**Review 3** — Start with the [Integrated Build](REVIEW-3.md#integrated-build) to play a round and verify its saved result. Use Flask on port 4175 for accounts. The Node server below runs the guest game only.
+
+[Review 2 · First Working Slice](REVIEW-2.md) records the earlier controls and build.
 
 ## Current local playtest
 
@@ -107,4 +109,4 @@ Open **Account settings** from **Private run history** to update your username o
 | [ROADMAP.md](ROADMAP.md) | Development milestones, Dream / Promise / Experiment and Review 1 readiness |
 | [TESTING.md](TESTING.md) | Gesture experiment, primary sources, planned acceptance checks and evidence |
 
-Review 1 still needs the published research and plan, working Career Research cross-links, reviewer access, a project record, peer feedback and follow-up evidence, and a private Canvas reflection. Exact submission requirements remain unverified. [Creative Project Review 1 in Canvas](https://njit.instructure.com/courses/70712/assignments/769198)
+[Creative research](https://timothyson39-wq.github.io/magic-hand/) · [Career research](https://timothyson39-wq.github.io/career-research/)
