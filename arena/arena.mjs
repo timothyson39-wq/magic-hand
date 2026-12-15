@@ -102,14 +102,19 @@ let pendingRun;
 let saveState = 'idle';
 const discard = document.querySelector('#discard');
 const slotBar = document.querySelector('#slots');
+const runeSymbols = Object.freeze({
+  Fireball: 'L', Heal: 'V', Blink: '→', 'Lightning Bolt': 'Z', Haste: '>', Leap: '↑',
+});
 const slotViews = run.slots.map((_, index) => {
   const item = document.createElement('li');
   const number = document.createElement('kbd');
   number.textContent = index + 1;
   const label = document.createElement('span');
-  item.append(number, label);
+  const symbol = document.createElement('b');
+  symbol.setAttribute('aria-hidden', 'true');
+  item.append(number, symbol, label);
   slotBar.append(item);
-  return { item, label };
+  return { item, label, symbol };
 });
 
 function updateHealth() {
@@ -125,9 +130,16 @@ function updateHealth() {
 
 function updateSlots() {
   updateHealth();
-  slotViews.forEach(({ item, label }, index) => {
-    const bolt = run.slots[index] === 'Lightning Bolt';
-    label.textContent = bolt ? '⚡ Bolt' : run.slots[index] || 'Empty';
+  const next = run.slots.indexOf(null);
+  slotBar.dataset.full = String(next < 0);
+  slotViews.forEach(({ item, label, symbol }, index) => {
+    const spell = run.slots[index];
+    const bolt = spell === 'Lightning Bolt';
+    label.textContent = bolt ? 'Bolt' : spell || 'Empty';
+    symbol.textContent = runeSymbols[spell] ?? (index === next ? '+' : '');
+    item.dataset.next = String(index === next);
+    item.setAttribute('aria-label', 'Slot ' + (index + 1) + ', ' + (spell || 'empty')
+      + (index === next ? ', next rune goes here' : ''));
     item.classList.toggle('lightning', bolt);
     item.classList.toggle('filled', Boolean(run.slots[index]));
     item.classList.toggle('heal', run.slots[index] === 'Heal');
@@ -144,7 +156,12 @@ const isLocked = () => document.pointerLockElement === canvas;
 let paused = false;
 const isPlaying = () => !paused && !document.hidden && run.health > 0 && (isLocked() || dragMode);
 const cameraInstructions = 'Enable the webcam for spells. Camera frames stay on this device.';
-const runePhaseLabels = { aiming: 'Hold still to start the rune', drawing: 'L Fireball · V Heal · → Blink · Z Bolt · > Haste · ↑ Leap', paused: 'Tracking paused · return to the trail' };
+const runePhaseLabels = {
+  aiming: 'Hold still to start the rune',
+  drawing: Object.entries(runeSymbols).map(([name, symbol]) =>
+    symbol + ' ' + (name === 'Lightning Bolt' ? 'Bolt' : name)).join(' · '),
+  paused: 'Tracking paused · return to the trail',
+};
 let webcamState = 'off';
 let barrierReady = false;
 let burstArmed = false;
@@ -244,7 +261,9 @@ function updateBarrierHud() {
     : handVisible ? 'Open your palm to ready Barrier'
     : 'Show one hand to the camera';
   if (barrierStatus.textContent !== message) barrierStatus.textContent = message;
-  const runeMessage = runePhaseLabels[runePhase] || runeNotice;
+  const runeMessage = runePhase && slotBar.dataset.full === 'true'
+    ? 'All slots full · Finish this gesture, then cast a spell'
+    : runePhaseLabels[runePhase] || runeNotice;
   if (runeStatus.textContent !== runeMessage) runeStatus.textContent = runeMessage;
 }
 

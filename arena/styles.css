@@ -26,7 +26,10 @@ button:focus-visible { outline: 2px solid #f1ead8; outline-offset: 4px; }
   #slots { gap: .12rem; font-size: .88em; }
   #spell-bar { gap: .15rem; }
 }
-#slots li { display: grid; padding: .25rem 0; border: 2px solid #46524d; border-radius: .35rem; color: #aebbb5; background: #202b28; }
+#slots li { display: grid; grid-template-columns: 1fr 1fr; align-items: center; padding: .25rem 0; border: 2px solid #46524d; border-radius: .35rem; color: #aebbb5; background: #202b28; }
+#slots li span { grid-column: 1 / -1; }
+#slots li b { font: 700 1.1em/1 system-ui, sans-serif; }
+#slots [data-next="true"] b { color: #a6eed2; }
 #slots kbd { font-size: 1.1em; color: #f1ead8; }
 #slots .filled { color: #ffba84; background: #45291e; }
 #slots .heal { color: #a1f4bb; background: #173d30; }

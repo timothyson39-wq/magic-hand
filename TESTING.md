@@ -2,6 +2,10 @@
 
 **December 15, 2026.** The [account-enabled Review 2 build](REVIEW-2.md) passed 56 gameplay and gesture checks, 2 wave design comparisons, 9 backend checks and 1 simulated round through sign-out. The earlier guest prototype passed 26 separate checks. Formal recognition and performance trials are planned. The thresholds below are proposed targets.
 
+## Rune slot cues
+
+Each stored spell shows its drawing symbol and name. The plus sign identifies the first empty slot independently of the selected gold border. Drawing with full slots shows a warning before release. The simulated entry flow checks selecting slot 4 while slot 1 remains the next destination. Pending visual check — fill five slots, spend the middle one and verify that the plus sign moves there.
+
 ## Mouse sensitivity
 
 The entry and pause menu offers 50–150% look speed for both mouse capture and drag mode. The default is the previously tested 100%. Changes last until the page reloads. Automated checks cover scaling, reset, pause, discarded input and the existing maximum angle. Pending laptop check — compare 75%, 100% and 125% in Chrome and verify that resuming causes no sudden turn.

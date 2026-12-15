@@ -81,6 +81,12 @@ test('arena boots, shows an incoming attack, pauses on blur and restarts a guest
   assert.equal(get('#entry').hidden, true);
   const press = code => win.dispatchEvent(Object.assign(new Event('keydown'), { code }));
   press('Digit4');
+  const slots = get('#slots').children;
+  assert.equal(slots[0].children[1].textContent, '+');
+  assert.equal(slots[0].dataset.next, 'true');
+  assert.equal(slots[3].getAttribute('aria-current'), 'true');
+  assert.equal(slots[3].dataset.next, 'false');
+  assert.match(slots[0].getAttribute('aria-label'), /next rune/);
   press('Space');
   frame();
   assert.equal(get('#rune').textContent, 'Slot 4 is empty');
