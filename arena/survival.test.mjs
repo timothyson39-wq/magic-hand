@@ -1,9 +1,27 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { advanceEncounter, duel } from './swordsman.mjs';
-import { collectCoins, createRun, defeatEnemy, startNextWave } from './survival.mjs';
+import { collectCoins, createRun, defeatEnemy, preparationPrompt, startNextWave } from './survival.mjs';
 
-test('each enemy drops one coin and scoring requires picking it up', () => {
+test('preview matches the spawned lineup and counts uncollected coins across ten waves', () => {
+  let run = createRun();
+  for (let wave = 1; wave <= 10; wave++) {
+    for (const enemy of run.enemies) run = defeatEnemy(run, enemy);
+    const prompt = preparationPrompt(run);
+    assert.ok(prompt.includes(run.coins.length + (wave === 1 ? ' coin left' : ' coins left')));
+    assert.ok(prompt.includes('Start wave ' + (wave + 1)));
+    run = startNextWave(run, { x: 0, z: 0 });
+    const kinds = run.enemies.map(e => e.kind);
+    assert.equal(prompt.includes('Battle Mage'), kinds.includes('mage'));
+    assert.equal(prompt.includes('Heavy Knight'), kinds.includes('knight'));
+    assert.ok(prompt.includes(kinds.filter(k => k === 'swordsman').length + ' Sword'));
+  }
+  assert.equal(run.score, 0);
+  assert.equal(run.defeated, 31);
+  assert.equal(run.coins.length, 31 + 8 + 2 * 6); // Eight mages and six knights add bonus coins.
+});
+
+test('a swordsman drops one coin and scoring requires picking it up', () => {
   const run = createRun();
   const [enemy] = run.enemies;
   const cleared = defeatEnemy(run, enemy);

@@ -105,16 +105,33 @@ export function collectCoins(run, player) {
   return { ...run, coins, score: run.score + run.coins.length - coins.length };
 }
 
+export function waveRoster(wave) {
+  const count = Math.min(maxEnemiesPerWave, 1 + Math.floor(wave / 2));
+  const kinds = Array(count).fill('swordsman');
+  if (wave >= firstMageWave) kinds[count - 1] = 'mage';
+  if (wave >= firstKnightWave) kinds[0] = 'knight';
+  return kinds;
+}
+
+export function preparationPrompt(run) {
+  const next = run.wave + 1;
+  const kinds = waveRoster(next);
+  const swords = kinds.filter(kind => kind === 'swordsman').length;
+  const lineup = [swords + (swords === 1 ? ' Swordsman' : ' Swordsmen')];
+  if (kinds.includes('mage')) lineup.push('Battle Mage');
+  if (kinds.includes('knight')) lineup.push('Heavy Knight');
+  const coins = run.coins.length;
+  const remaining = coins ? ' · ' + coins + (coins === 1 ? ' coin left' : ' coins left') : '';
+  return 'Wave cleared' + remaining + '\nN · Start wave ' + next + '\n' + lineup.join(' + ');
+}
+
 export function startNextWave(run, player) {
   if (run.phase !== 'prepare') return run;
   const wave = run.wave + 1;
-  const count = Math.min(maxEnemiesPerWave, 1 + Math.floor(wave / 2));
   const z = player.z >= 0 ? -5 : 5;
   const spawnSpacing = 3.5;
-  const enemies = Array.from({ length: count }, (_, index) => {
-    const x = (index - (count - 1) / 2) * spawnSpacing;
-    const kind = wave >= firstKnightWave && index === 0 ? 'knight'
-      : wave >= firstMageWave && index === count - 1 ? 'mage' : 'swordsman';
+  const enemies = waveRoster(wave).map((kind, index, roster) => {
+    const x = (index - (roster.length - 1) / 2) * spawnSpacing;
     return createEnemy(kind, x, z, Math.atan2(player.x - x, player.z - z));
   });
   return { ...run, wave, phase: 'combat', enemies };

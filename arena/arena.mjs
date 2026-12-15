@@ -6,7 +6,7 @@ import { classifyPose, createLabDetector } from '../gesture.mjs';
 import { createRuneTrail } from '../rune-trail.mjs';
 import { advanceFireballs, advanceLightning, castFireball, castLightning } from './fireball.mjs';
 import {
-  collectCoins, createRun, recordCombatTime, startNextWave,
+  collectCoins, createRun, preparationPrompt, recordCombatTime, startNextWave,
   castBlink, castLeap, cycleSlot, spellKey, spendSelectedSpell, storeSpell,
 } from './survival.mjs';
 import { arenaAccount, completedRun, saveCompletedRun } from './run-history.mjs';
@@ -253,9 +253,7 @@ function updateRunHud() {
   if (runScore.textContent !== score) runScore.textContent = score;
   wavePrompt.hidden = run.phase !== 'prepare';
   if (wavePrompt.hidden) return;
-  const coinPending = run.coins.some(coin => coin.wave === run.wave);
-  const prompt = (coinPending ? 'Wave cleared. Collect the remaining coins. ' : 'Wave cleared. ')
-    + 'Press N when ready for wave ' + (run.wave + 1) + '.';
+  const prompt = preparationPrompt(run);
   if (wavePrompt.textContent !== prompt) wavePrompt.textContent = prompt;
 }
 
