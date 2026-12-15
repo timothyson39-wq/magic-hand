@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 440">
+<defs>
+ <clipPath id="frame"><rect width="560" height="440" rx="18"/></clipPath>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#377883"/><stop offset=".49" stop-color="#fac981"/><stop offset="1" stop-color="#eda16a"/></linearGradient>
+ <linearGradient id="grass" x2=".3" y2="1"><stop stop-color="#999b5e"/><stop offset="1" stop-color="#344f43"/></linearGradient>
+ <g id="tree"><path fill="#35443b" d="M-4 0v-43h8V0z"/><path fill="#173d36" d="M0-142l-24 61h8l-19 37h15l-22 30h84L20-44h15L16-81h8z"/><path fill="#416755" d="M0-142l-24 61 24-7-35 44 35-7-42 37L0-23z"/></g>
+ <g id="flag"><path d="M0 0v-181" stroke="#3e3b32" stroke-width="6"/><path d="M3-173h54v68l-27-13-27 13z" fill="#9b5038"/><path d="M4-167h47v53l-21-10-24 10" stroke="#f3c77f" fill="none" stroke-width="2"/><path d="M30-160l11 16-11 15-11-15zM0-195l6 9-6 10-6-10z" fill="#f6cd84"/></g>
+</defs>
+<g clip-path="url(#frame)">
+<path fill="url(#sky)" d="M0 0h560v440H0z"/>
+<circle cx="281" cy="154" r="99" fill="#ffdf99" opacity=".25"/><circle cx="281" cy="154" r="78" fill="#ffdf99"/>
+<path fill="#f6e3bc" opacity=".55" d="M36 80h64l30-9h59l27 9h40l-45 5H93zM330 101h50l47-16h56l55 12z"/>
+<path fill="#658886" d="M0 234L116 109l108 99 81-49 40 24 92-74 123 112v110H0"/>
+<path fill="#426b69" d="M116 109l-6 59-85 94h280L166 185zM437 109l-63 94-99 60h285v-69z"/>
+<path fill="#efdbb3" d="M70 159l46-50 53 48-38-13-15 12-7-19zM379 156l58-47 56 39-49-12-5 11-14-12z"/>
+<path fill="#2b554c" d="M0 149l107 40 106 63 100-7 157-75 90-9v174H0"/>
+<use href="#tree" transform="translate(0 286) scale(0.95)"/><use href="#tree" transform="translate(28 286) scale(0.99)"/><use href="#tree" transform="translate(57 286) scale(1.03)"/><use href="#tree" transform="translate(88 286) scale(0.73)"/><use href="#tree" transform="translate(124 286) scale(0.75)"/><use href="#tree" transform="translate(147 286) scale(0.80)"/><use href="#tree" transform="translate(174 286) scale(0.52)"/><use href="#tree" transform="translate(203 286) scale(0.55)"/><use href="#tree" transform="translate(216 286) scale(0.63)"/><use href="#tree" transform="translate(244 286) scale(0.34)"/><use href="#tree" transform="translate(266 286) scale(0.40)"/><use href="#tree" transform="translate(301 286) scale(0.52)"/><use href="#tree" transform="translate(330 286) scale(0.38)"/><use href="#tree" transform="translate(358 286) scale(0.56)"/><use href="#tree" transform="translate(395 286) scale(0.76)"/><use href="#tree" transform="translate(412 286) scale(0.58)"/><use href="#tree" transform="translate(455 286) scale(0.80)"/><use href="#tree" transform="translate(470 286) scale(0.94)"/><use href="#tree" transform="translate(501 286) scale(0.80)"/><use href="#tree" transform="translate(530 286) scale(0.98)"/><use href="#tree" transform="translate(554 286) scale(1.16)"/>
+<path fill="url(#grass)" d="M0 278h560v162H0z"/>
+<path fill="#43534c" d="M0 250l100 23h360l100-23v64l-106-17H106L0 314z"/>
+<path fill="#bcb59a" d="M0 242l106 26h348l106-26v12l-106 22H106L0 254z"/>
+<path fill="#dfc278" opacity=".58" fill-rule="evenodd" d="M280 317a148 26 0 1 1-.1 0M280 322a135 21 0 1 0 .1 0M280 300l17 37 144 6-144 5-17 43-17-43-144-5 144-6z"/>
+<use href="#flag" transform="translate(96 291) scale(.89)"/><use href="#flag" transform="translate(464 291) scale(-.89 .89)"/>
+<g stroke="#ffeaad" fill="none" stroke-width="2"><circle cx="280" cy="194" r="78"/><path d="M280 92l97 102-97 103-97-103z"/></g>
+<circle cx="280" cy="194" r="65" fill="#183d39" stroke="#ffdd8d" stroke-width="4"/>
+<path d="M252 159h59l-64 71h61" stroke-linecap="round" stroke-linejoin="round" stroke="#ffda83" stroke-width="8" fill="none"/>
+<g fill="#fff2b2"><path d="M377 142l4 13 10 4-10 3-4 13-4-13-10-3 10-4zM185 221l4 13 10 4-10 3-4 13-4-13-10-3 10-4z"/><circle cx="196" cy="134" r="4"/><circle cx="351" cy="267" r="4"/></g>
+<path d="M0 365l153 75H0zM560 356l-144 84h144z" fill="#193e34"/>
+<use href="#tree" transform="translate(-20 411) scale(1.7)"/><use href="#tree" transform="translate(566 419) scale(1.45)"/>
+</g></svg>

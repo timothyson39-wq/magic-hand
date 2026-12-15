@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en" data-guest>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Magic Hand | Training Arena</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main>
+    <canvas id="arena" aria-label="First-person Magic Hand arena"></canvas>
+    <div id="haste-edges" hidden aria-hidden="true"></div>
+    <div id="blink-flash" aria-hidden="true"></div>
+    <div id="shield" hidden aria-hidden="true"></div>
+    <div id="reticle" hidden aria-hidden="true"></div>
+    <div id="hit-marker" hidden aria-hidden="true"></div>
+    <div id="warnings" hidden aria-hidden="true"></div>
+    <div id="damage" hidden aria-hidden="true"></div>
+    <div id="hud" hidden>
+      <p id="health" role="status">Health 100 / 100</p>
+      <p id="run-score" role="status">Wave 1 · Score 0 · Enemies left 1</p>
+      <p id="wave-prompt" role="status" hidden></p>
+      <p id="spawn-guide" hidden></p>
+      <p id="coin-hint" hidden></p>
+      <p id="barrier" role="status" hidden></p>
+      <p id="haste" hidden></p>
+      <p id="blink-guide" hidden></p>
+      <p id="burst-result" role="status" hidden></p>
+      <p id="rune" role="status" hidden></p>
+    </div>
+    <div id="hand-view" hidden>
+      <video id="hand-preview" playsinline muted aria-label="Mirrored webcam preview"></video>
+      <canvas id="rune-trail" aria-hidden="true"></canvas>
+    </div>
+    <section id="entry" aria-labelledby="title">
+      <p class="series"><a href="../" style="color:inherit">Magic Hand</a> · Guest demo</p>
+      <h1 id="title">Training Arena</h1>
+      <p id="status" role="status">Loading arena…</p>
+      <p id="save-status" role="status" hidden></p>
+      <button id="retry-save" type="button" hidden>Retry save</button>
+      <button id="discard" type="button" hidden>Restart without saving</button>
+      <button id="enter" type="button" disabled>Enter arena</button>
+      <button id="camera-toggle" type="button">Enable webcam</button>
+      <button id="sound-toggle" type="button" aria-pressed="false" hidden>Sound off</button>
+      <p><a id="account-link" href="/login" hidden>Sign in to save runs</a></p>
+      <p>Guest runs are not saved. <a style="color:#edc27c" href="../#history">Get the account build</a></p><p id="camera-status" role="status">Enable the webcam for spells. Camera frames stay on this device.</p>
+      <details>
+        <summary>Mouse sensitivity and effects</summary>
+        <div class="mouse-settings">
+          <label for="sensitivity">Look speed</label>
+          <output id="sensitivity-value" for="sensitivity">100%</output>
+          <input id="sensitivity" type="range" min="50" max="150" step="5" value="100" autocomplete="off">
+          <button id="sensitivity-reset" type="button">Reset to 100%</button>
+        </div>
+        <p><label><input id="reduce-effects" type="checkbox" autocomplete="off"> Reduce spell motion and flashes</label></p>
+      </details>
+      <details>
+        <summary>Enemies and scoring</summary>
+        <p>Walk over coins for points. Swordsmen drop one. From wave 3, purple Battle Mages drop two. Sidestep or block their pink orbs. From wave 5, Heavy Knights drop three. Move out of the red circle, jump at impact or block the slam.</p>
+        <p>Marks around your aim point show which direction an attack is charging from. A mark below means behind you. The bar fills as the attack approaches. Moving away can still make it miss.</p>
+        <p>From wave 7, enemies move faster each wave. The speed bonus in the preview applies to their movement only. Attack warnings stay the same length.</p>
+      </details>
+      <details>
+        <summary>How to cast</summary>
+        <p><strong>Barrier:</strong> Open palm, then close your fist.</p>
+        <p><strong>Arcane Burst:</strong> Hold a fist until the purple icon says Open. The ground ring follows you and the counter shows how many enemies are in range. Open your palm to push them away. The icon refills in 3 seconds.</p>
+        <p><strong>Fireball:</strong> Start with a fist, extend your index finger, and hold it still until drawing begins. Draw an L down and right in the preview, then close your fist to fill the first empty slot.</p>
+        <p><strong>Heal:</strong> Draw a V down-right then up-right, and close your fist. Restore up to 25 HP, even between waves. At full health you keep the spell.</p>
+        <p><strong>Blink:</strong> Draw a line from left to right and close your fist. Select Blink to see a blue landing ring and distance. Teleport up to 5 meters forward through enemies. A blocked cast keeps the spell.</p>
+        <p><strong>Lightning Bolt:</strong> Draw a Z (right, diagonally down-left, right) and close your fist. The gold aim marker estimates how many enemies are in reach. Each jump reaches 4 meters and hits for 50 HP, up to four targets. Moving enemies can break the chain. A miss spends the spell.</p>
+        <p><strong>Haste:</strong> Draw &gt; down-right then down-left. Move 65% faster for five seconds. Recasting while active keeps your slot.</p>
+        <p><strong>Leap:</strong> Draw an upside-down V (∧), up-right then down-right, and close your fist. Cast for a high jump, or jump with Space and cast with E in midair for a double jump. Land before using another Leap.</p>
+        <p>The plus sign marks where the next rune will go. The gold border marks the selected spell. Scroll or press 1–5 to change it. Press E or left-click to cast. Fireball and Lightning Bolt require combat.</p>
+      </details>
+    </section>
+    <div id="controls" hidden>
+      <div id="spell-bar">
+        <ol id="slots" aria-label="Stored spells"></ol>
+        <div id="burst" aria-label="Arcane Burst" role="group">
+          <svg viewBox="0 0 40 40" aria-hidden="true">
+            <circle cx="20" cy="20" r="18" stroke="#51455f" fill="#231e30" stroke-width="3"/>
+            <circle id="burst-ring" cx="20" cy="20" r="18" pathLength="100" stroke-dasharray="100" transform="rotate(-90 20 20)" stroke="currentColor" stroke-width="3" fill="none"/>
+            <path fill="currentColor" d="M20 5 23 15 30 10 25 17 35 20 25 23 30 30 23 25 20 35 17 25 10 30 15 23 5 20 15 17 10 10 17 15Z"/>
+          </svg>
+          <span id="burst-time">Ready</span>
+        </div>
+      </div>
+      <p><kbd>1–5</kbd> or scroll to select · <kbd>E</kbd> or left-click to cast</p>
+      <p><kbd>WASD</kbd> Move · <kbd>Shift</kbd> Sprint · <kbd>Space</kbd> Jump · <span id="look-hint">Mouse Look</span> · <kbd>Esc</kbd> <span id="exit-hint">Release mouse</span></p>
+    </div>
+  </main>
+  <script type="module" src="arena.mjs"></script>
+</body>
+</html>

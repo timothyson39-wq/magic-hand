@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Magic Hand · TS Portfolio</title>
+  <meta name="description" content="A first-person survival game controlled by hand gestures. Try the arena, trace six runes and see how private results survive a return visit.">
+  <link rel="stylesheet" href="article.css">
+</head>
+<body>
+<header><nav aria-label="Project navigation">
+  <a class="brand" href="#project"><b>TS</b> Portfolio</a>
+  <a href="../#research">Creative research</a>
+  <a href="https://timothyson39-wq.github.io/career-research/">Career research</a>
+</nav></header>
+<main id="project">
+  <article>
+    <div class="hero">
+      <div>
+        <p class="eyebrow">IS218 &nbsp; / &nbsp; Creative project</p>
+        <h1>Magic Hand</h1>
+        <p class="lead">Draw a spell in the air. Save it for the moment a wave closes in.</p>
+        <div class="links"><a class="primary" href="arena/">Play as guest <span aria-hidden="true">↗</span></a><a href="#history">Play with accounts</a></div>
+        <p class="small">Desktop Chrome · Webcam for spells · Guest scores are temporary</p>
+      </div>
+      <img src="field.svg" alt="Illustration of a gold rune above the arena, between two pennants and pine-covered hills." width="560" height="440">
+    </div>
+    <div class="meta"><span>Design &amp; playtesting by TS</span><span>Babylon.js · MediaPipe · Flask · SQLite</span><a href="https://github.com/timothyson39-wq/magic-hand/tree/7c8f4c4eec5ff579771a03bf10b35b5ccebb1fc9">View source ↗</a></div>
+    <section>
+      <div><p class="eyebrow">01 &nbsp; / &nbsp; Gameplay</p><h2>Drawing under pressure</h2></div>
+      <div><p>I wanted a player to feel like a spellcaster while still aiming with a mouse. Drawing a perfect shape while dodging is hard. I split the action into two decisions. Prepare a rune while there’s room to move, then choose when to cast it.</p>
+      <p>Move with <kbd>WASD</kbd> and aim with the mouse. Start with a fist, extend your index finger and hold still. Trace a shape, then close your fist to store it. Pick one of five slots with the wheel and press <kbd>E</kbd> to cast. Walk over dropped coins to score. Press <kbd>N</kbd> when you’re ready for the next wave.</p>
+      <p>Defense is immediate. Close an open palm to block a hit. Hold a fist until the Burst indicator is ready, then open your palm to push nearby enemies away.</p></div>
+    </section>
+    <div class="book">
+      <div class="marks" role="group" aria-label="Choose a rune to see its stroke">
+        <button type="button" aria-pressed="true"><svg viewBox="0 0 60 60" aria-hidden="true"><path d="M15 8V50H48" pathLength="1"/></svg>Fireball</button>
+        <button type="button" aria-pressed="false"><svg viewBox="0 0 60 60" aria-hidden="true"><path d="M8 10L30 50L52 10" pathLength="1"/></svg>Heal</button>
+        <button type="button" aria-pressed="false"><svg viewBox="0 0 60 60" aria-hidden="true"><path d="M5 30H55" pathLength="1"/></svg>Blink</button>
+        <button type="button" aria-pressed="false"><svg viewBox="0 0 60 60" aria-hidden="true"><path d="M9 10H51L9 50H51" pathLength="1"/></svg>Lightning</button>
+        <button type="button" aria-pressed="false"><svg viewBox="0 0 60 60" aria-hidden="true"><path d="M15 8L46 30L15 52" pathLength="1"/></svg>Haste</button>
+        <button type="button" aria-pressed="false"><svg viewBox="0 0 60 60" aria-hidden="true"><path d="M8 50L30 10L52 50" pathLength="1"/></svg>Leap</button>
+      </div>
+      <p aria-live="polite" id="description">Fireball · Draw down, then right. Aim at one enemy and cast during combat.</p>
+    </div>
+    <section id="history">
+      <div><p class="eyebrow">02 &nbsp; / &nbsp; Account demo</p><h2>Can I find my score tomorrow?</h2></div>
+      <div><p>On the web, anyone can try the arena as a guest. For a saved score, run the full game locally. The Flask server keeps separate private histories in SQLite.</p>
+      <div class="links"><a class="primary" href="https://github.com/timothyson39-wq/magic-hand/archive/7c8f4c4eec5ff579771a03bf10b35b5ccebb1fc9.zip">Download full game ↓</a><a href="https://github.com/timothyson39-wq/magic-hand/blob/7c8f4c4eec5ff579771a03bf10b35b5ccebb1fc9/REVIEW-4.md#try-the-account-build">Setup instructions</a></div>
+      <ol><li>Create a demo account. Play until the run ends. A zero-point round works without a webcam.</li><li>Find the score, wave and finish time in private history. Change your display name and password. Sign out.</li><li>Create a second account. Its history should be empty. Sign back in with the first username and new password. Look for the original result under the new heading.</li></ol>
+      <p>At the end of a round, the <a href="https://github.com/timothyson39-wq/magic-hand/blob/7c8f4c4eec5ff579771a03bf10b35b5ccebb1fc9/arena/run-history.mjs">browser</a> sends a run ID, score, wave, enemy count and combat time. The <a href="https://github.com/timothyson39-wq/magic-hand/blob/7c8f4c4eec5ff579771a03bf10b35b5ccebb1fc9/webapp/__init__.py">server</a> gets the owner from the session. A unique account and run ID pair keeps a retry from adding another row. Camera images stay on the player’s device.</p></div>
+    </section>
+    <section>
+      <div><p class="eyebrow">03 &nbsp; / &nbsp; Iteration</p><h2>What changed after testing</h2></div>
+      <div><h3>A smoother path for hand tracking</h3><p>My mouse turns stuttered when I enabled the webcam. The old detector held up rendering for an average of 25.6 ms per scan in a synthetic test. The <a href="https://github.com/timothyson39-wq/magic-hand/commit/995a5ab9049cd3704d2d238bd91176b5a8ba9528">worker update</a> lets the game draw while detection runs. All 65 test frames returned, averaging 27.5 ms from capture to result. I still need to measure gameplay frame rate with a physical webcam.</p>
+      <h3>One name for display, another for sign-in</h3><p>In the earlier build, changing the name above a score also changed the next login. I <a href="https://github.com/timothyson39-wq/magic-hand/commit/62c693d62e675119a11fc6beebbb64efef5523cb">separated those fields</a>. The regression test signs back in with the original username and finds the saved run under the new display name.</p>
+      <h3>Checking AI-assisted work</h3><p>I directed the controls, tested the gestures and used Codex to implement changes and write checks. A test could count enemies correctly even when the game sent them out one at a time. Playing it showed me why waves felt easy. Now multiple enemies arrive together. I kept the <a href="https://github.com/timothyson39-wq/magic-hand/blob/7c8f4c4eec5ff579771a03bf10b35b5ccebb1fc9/review/waves.test.mjs">simpler wave formula</a> because both designs produced the same schedule for the one mode I shipped.</p>
+      <p><strong>Peer review is pending.</strong> These findings came from my own playtests and automated checks. I don’t have a classmate’s issue and repeat result to report.</p>
+      <div class="links"><a href="https://github.com/timothyson39-wq/magic-hand/blob/755e654de6bc369fcf4b4cc9967eac968e3adc7b/REVIEW-4.md#improve-and-hand-off">Review 4 handoff</a><a href="https://github.com/timothyson39-wq/magic-hand/issues">GitHub issues</a><a href="https://github.com/timothyson39-wq/magic-hand/actions?query=branch%3Aprogress">Automated checks</a></div></div>
+    </section>
+  </article>
+</main>
+<footer><a href="arena/">Play Magic Hand ↗</a><a href="#project">Back to top ↑</a></footer>
+<script>
+const instructions = [
+  'Fireball · Draw down, then right. Aim at one enemy and cast during combat.',
+  'Heal · Draw a V. Restore up to 25 health, even between waves.',
+  'Blink · Draw left to right. The blue ring previews your landing spot.',
+  'Lightning Bolt · Draw a Z. The bolt can chain through up to four enemies.',
+  'Haste · Draw a right-facing angle. Move 65% faster for five seconds.',
+  'Leap · Draw an upside-down V. Press Space to jump, then E in midair for another boost.'
+];
+const marks = document.querySelectorAll('.marks button');
+marks.forEach((button, i) => button.addEventListener('click', () => {
+  marks.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+  document.getElementById('description').textContent = instructions[i];
+}));
+</script>
+</body>
+</html>
