@@ -1,13 +1,15 @@
 const packageUrl = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.32';
 const modelUrl = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
 
-export function createHandCamera(video, { onFrame, onStatus }) {
+export function createHandCamera(video, { onFrame, onStatus, shouldTrack = () => true }) {
   let stream;
   let tracker;
   let animation;
   let session = 0;
+  let active = false;
 
   function stop(message = 'Camera off') {
+    active = false;
     session++;
     cancelAnimationFrame(animation);
     stream?.getTracks().forEach(track => track.stop());
@@ -19,6 +21,8 @@ export function createHandCamera(video, { onFrame, onStatus }) {
   }
 
   async function start() {
+    if (active || document.hidden) return;
+    active = true;
     if (!navigator.mediaDevices?.getUserMedia) {
       stop('Camera access requires localhost or HTTPS and a supported browser.');
       return;
@@ -61,7 +65,7 @@ export function createHandCamera(video, { onFrame, onStatus }) {
       let lastVideoTime = -1;
       function frame(now) {
         try {
-          if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && video.currentTime !== lastVideoTime) {
+          if (shouldTrack() && video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && video.currentTime !== lastVideoTime) {
             lastVideoTime = video.currentTime;
             onFrame(tracker.detectForVideo(video, now), now);
           }
@@ -81,6 +85,9 @@ export function createHandCamera(video, { onFrame, onStatus }) {
     }
   }
 
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && active) stop('Camera stopped while this tab was hidden. Enable it again when ready.');
+  });
   window.addEventListener('pagehide', () => stop());
   return { start, stop };
 }

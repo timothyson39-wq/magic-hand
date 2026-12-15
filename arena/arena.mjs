@@ -104,7 +104,8 @@ updateSlots();
 let dragMode = false;
 let dragPointer;
 const isLocked = () => document.pointerLockElement === canvas;
-const isPlaying = () => run.health > 0 && (isLocked() || dragMode);
+let paused = false;
+const isPlaying = () => !paused && !document.hidden && run.health > 0 && (isLocked() || dragMode);
 const cameraInstructions = 'Enable the webcam for spells. Camera frames stay on this device.';
 const runePhaseLabels = { aiming: 'Hold still to start the rune', drawing: 'L Fireball · V Heal · → Blink · Z Bolt · > Haste · ↑ Leap', paused: 'Tracking paused · return to the trail' };
 let webcamState = 'off';
@@ -115,6 +116,7 @@ let detectGesture = createLabDetector();
 let runePhase;
 let runeNotice = '';
 const handCamera = createHandCamera(handPreview, {
+  shouldTrack: isPlaying,
   onStatus(state, message) {
     webcamState = state;
     cameraButton.textContent = state === 'off' ? 'Enable webcam' : 'Disable webcam';
@@ -491,6 +493,16 @@ function loadBabylon() {
   });
 }
 
+function pauseRun() {
+  if (!run.health || (!dragMode && !isLocked())) return;
+  paused = true;
+  if (isLocked()) document.exitPointerLock();
+  if (dragPointer && canvas.hasPointerCapture(dragPointer.id)) canvas.releasePointerCapture(dragPointer.id);
+  dragPointer = undefined;
+  dragMode = false;
+  updateControls();
+}
+
 function updateControls() {
   const playing = isPlaying();
   entry.hidden = playing;
@@ -498,6 +510,10 @@ function updateControls() {
   reticle.hidden = !playing;
   warnings.hidden = !playing;
   if (!playing) {
+    if (run.health && !enter.disabled) {
+      enter.textContent = 'Resume arena';
+      status.textContent = 'Paused · Wave ' + run.wave + ' · Health ' + run.health + ' · Score ' + run.score;
+    }
     damageLeft = 0;
     damage.hidden = true;
     for (const marker of warnings.children) marker.hidden = true;
@@ -515,7 +531,7 @@ function updateControls() {
 }
 
 function enableDragLook() {
-  if (isLocked()) return;
+  if (isLocked() || paused || document.hidden || !run.health) return;
   mouseLook.reset();
   dragMode = true;
   updateControls();
@@ -523,6 +539,7 @@ function enableDragLook() {
 
 async function requestPointerLock() {
   if (restartAction(saveState) !== 'restart') return;
+  paused = false;
   if (!run.health) {
     saveState = 'idle';
     run = createRun();
@@ -648,9 +665,7 @@ async function start() {
         }
       }
       if (dragMode && event.code === 'Escape') {
-        if (dragPointer) canvas.releasePointerCapture(dragPointer.id);
-        dragMode = false;
-        updateControls();
+        pauseRun();
         return;
       }
       if (isPlaying() && event.code === 'KeyN' && !event.repeat && run.phase === 'prepare') {
@@ -665,8 +680,12 @@ async function start() {
     });
     window.addEventListener('keyup', event => pressed.delete(event.code));
     window.addEventListener('blur', () => {
+      pauseRun();
       releaseKeys();
       mouseLook.reset(isLocked());
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) pauseRun();
     });
     window.addEventListener('focus', () => mouseLook.reset(isLocked()));
     window.addEventListener('resize', () => engine.resize());
