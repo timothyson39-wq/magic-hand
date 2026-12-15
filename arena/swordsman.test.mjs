@@ -25,6 +25,20 @@ test('the swordsman walks up to striking distance before raising its sword', () 
   assert.equal(windUp.enemies[0].elapsed, 0);
 });
 
+test('a dodge is evaluated at contact even when the strike occurs early in a frame', () => {
+  const run = reachWindUp();
+  const enemy = run.enemies[0];
+  enemy.elapsed = duel.windUpSeconds - 0.01;
+  const near = { x: enemy.x, z: enemy.z - 2.25 };
+  const far = { x: enemy.x, z: enemy.z - 2.55 };
+  assert.equal(advanceEncounter(run, far, 0.05, near).health, 75);
+  assert.equal(advanceEncounter(run, near, 0.05, far).health, 100);
+  const high = { ...near, height: 1.54 };
+  const low = { ...near, height: 1.32 };
+  assert.equal(advanceEncounter(run, low, 0.05, high).health, 100);
+  assert.equal(advanceEncounter(run, high, 0.05, low).health, 75);
+});
+
 test('a player still in range takes one hit after a full wind-up', () => {
   assert.equal(duel.windUpSeconds, 0.8);
   const windUp = reachWindUp();

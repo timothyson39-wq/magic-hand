@@ -2,6 +2,10 @@
 
 **December 15, 2026.** The [account-enabled Review 2 build](REVIEW-2.md) passed 56 gameplay and gesture checks, 2 wave design comparisons, 9 backend checks and 1 simulated round through sign-out. The earlier guest prototype passed 26 separate checks. Formal recognition and performance trials are planned. The thresholds below are proposed targets.
 
+## Melee dodge timing
+
+Melee checks use the player's position and approximate height at the end of the wind-up. Tests cover stepping into and out of reach and crossing the height threshold in both directions after contact. A late movement cannot change an earlier hit.
+
 ## Moving orb contact
 
 Orb collisions now compare the paths of both the player and the orb during each simulation step. The checks include matched speed, crossing a trail after the orb passes, rising too late and descending safely. Blink changes the starting position before the step, so teleporting does not trace a vulnerable path.

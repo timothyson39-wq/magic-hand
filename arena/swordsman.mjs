@@ -209,7 +209,7 @@ export function advanceEncounter(run, player, seconds, start = player) {
   const hits = [];
   const orbs = advanceOrbs(run.orbs, start, player, seconds, hits);
   const pace = enemyPace(run.wave);
-  const enemies = run.enemies.map(enemy => advanceEnemy(enemy, player, seconds, hits, orbs, pace));
+  const enemies = run.enemies.map(enemy => advanceEnemy(enemy, player, seconds, hits, orbs, pace, start));
   spreadEnemies(enemies, player);
   let { health, barrierLeft } = run;
   let orbBlockLeft = Math.max(0, run.orbBlockLeft - seconds);
@@ -228,7 +228,7 @@ export function advanceEncounter(run, player, seconds, start = player) {
     burstLeft: burstLeft < 1e-9 ? 0 : burstLeft };
 }
 
-function advanceEnemy(enemy, player, seconds, hits, orbs, pace) {
+function advanceEnemy(enemy, player, seconds, hits, orbs, pace, start) {
   const stats = enemyStats(enemy.kind);
   const dx = player.x - enemy.x;
   const dz = player.z - enemy.z;
@@ -256,11 +256,18 @@ function advanceEnemy(enemy, player, seconds, hits, orbs, pace) {
       });
       return { ...enemy, phase: 'recovery', elapsed: 0 };
     }
-    const facing = Math.sin(enemy.yaw) * dx + Math.cos(enemy.yaw) * dz;
-    const hit = distance <= stats.reach && (enemy.kind === 'knight' || facing >= distance * duel.facingThreshold)
-      && (player.height ?? 0) <= stats.swingHeight;
+    // Sample the dodge at the same instant used for Barrier expiry and hit order.
+    const time = Math.max(0, stats.windUpSeconds - enemy.elapsed);
+    const fraction = seconds > 0 ? Math.min(1, time / seconds) : 1;
+    const offsetX = start.x + (player.x - start.x) * fraction - enemy.x;
+    const offsetZ = start.z + (player.z - start.z) * fraction - enemy.z;
+    const separation = Math.hypot(offsetX, offsetZ);
+    const height = (start.height ?? 0) * (1 - fraction) + (player.height ?? 0) * fraction;
+    const facing = Math.sin(enemy.yaw) * offsetX + Math.cos(enemy.yaw) * offsetZ;
+    const hit = separation <= stats.reach && (enemy.kind === 'knight' || facing >= separation * duel.facingThreshold)
+      && height <= stats.swingHeight;
     const swinging = { ...enemy, phase: 'recovery', elapsed: 0 };
-    if (hit) hits.push({ time: stats.windUpSeconds - enemy.elapsed, enemy: swinging, damage: stats.damage });
+    if (hit) hits.push({ time, enemy: swinging, damage: stats.damage });
     return swinging;
   }
 
