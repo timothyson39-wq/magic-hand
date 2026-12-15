@@ -6,7 +6,7 @@ import { createEnemyView } from './swordsman-model.mjs';
 import { createHandCamera } from '../hand-camera.mjs';
 import { classifyPose, createLabDetector } from '../gesture.mjs';
 import { createRuneTrail } from '../rune-trail.mjs';
-import { advanceFireballs, advanceLightning, castFireball, castLightning } from './fireball.mjs';
+import { advanceFireballs, advanceLightning, castFireball, castLightning, spellImpacts } from './fireball.mjs';
 import {
   collectCoins, createRun, pickupHint, preparationPrompt, recordCombatTime, startNextWave,
   castBlink, castLeap, cycleSlot, spellKey, spendSelectedSpell, storeSpell,
@@ -84,6 +84,7 @@ let position = { x: 0, z: -5 };
 let rotation = { yaw: 0, pitch: 0 };
 let run = createRun();
 let lightning;
+let impacts;
 let account;
 let runId;
 let pendingRun;
@@ -277,6 +278,7 @@ function releaseSelectedSpell() {
   if (run.phase !== 'combat') return;
   if (run.slots[run.selected] === 'Lightning Bolt') {
     const strike = castLightning(run, position, rotation);
+    impacts.show(spellImpacts(run, strike.run), 'bolt');
     run = strike.run;
     lightning.flash(position, rotation, strike.end);
     runeNotice = strike.hit ? 'Lightning Bolt · 50 damage' : 'Lightning Bolt missed';
@@ -389,6 +391,65 @@ function createBurstView(babylon, scene) {
       mesh.scaling.set(radius, 1, radius);
       glow.alpha = Math.min(1, (0.56 - time) / 0.26);
     }
+  };
+}
+
+function createImpactView(B, scene) {
+  const marker = document.querySelector('#hit-marker');
+  const pool = [];
+  const duration = 0.27;
+  const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+  let markerLeft = 0;
+  const materials = {};
+  for (const [kind, tint] of [['bolt', '#9eeaff'], ['fire', '#ffbe62']]) {
+    const surface = new B.StandardMaterial(kind + ' sparks', scene);
+    surface.disableLighting = true;
+    surface.emissiveColor = B.Color3.FromHexString(tint);
+    materials[kind] = surface;
+  }
+  function createSpark() {
+    const mesh = B.MeshBuilder.CreateBox('impact spark', { width: 0.07, height: 0.17, depth: 0.07 }, scene);
+    mesh.isPickable = false;
+    return mesh;
+  }
+  function update(seconds) {
+    markerLeft = Math.max(0, markerLeft - seconds);
+    marker.hidden = !markerLeft || !isPlaying();
+    for (const effect of pool) {
+      if (!effect.left) continue;
+      effect.left = Math.max(0, effect.left - seconds);
+      const t = 1 - effect.left / duration;
+      const radius = 0.3 + t * 0.58;
+      effect.parts.forEach((mesh, i) => {
+        mesh.setEnabled(effect.left > 0);
+        if (!effect.left) return;
+        const angle = i * Math.PI / 4;
+        const height = 1.35 + t * (i % 2 ? 1.2 : 0.45) - 0.8 * t * t;
+        mesh.position.set(effect.x + Math.cos(angle) * radius, height, effect.z + Math.sin(angle) * radius);
+        mesh.rotation.set(angle, t * 4, t * 5);
+        mesh.scaling.set(1 - t, 1 - t, 1 - t);
+      });
+    }
+  }
+  return {
+    show(hits, kind) {
+      if (!hits.length) return;
+      marker.dataset.result = hits.some(hit => hit.defeated) ? 'defeat' : 'hit';
+      markerLeft = duration;
+      if (reduced?.matches) return;
+      for (const hit of hits) {
+        let effect = pool.find(item => !item.left);
+        if (!effect) {
+          if (pool.length >= 8) break;
+          effect = { parts: Array.from({ length: 8 }, createSpark) };
+          pool.push(effect);
+        }
+        Object.assign(effect, { x: hit.x, z: hit.z, left: duration });
+        for (const mesh of effect.parts) mesh.material = materials[kind];
+      }
+    },
+    update,
+    clear() { update(duration); },
   };
 }
 
@@ -540,6 +601,7 @@ function updateControls() {
   entry.hidden = playing;
   controls.hidden = !playing;
   reticle.hidden = !playing;
+  if (!playing) impacts?.clear();
   warnings.hidden = !playing;
   if (!playing) {
     if (run.health && !enter.disabled) {
@@ -623,6 +685,7 @@ async function start() {
     const renderFireballs = createProjectileView(babylon, scene, 'fireball', 0.32, '#ff8828');
     const renderOrbs = createProjectileView(babylon, scene, 'mage orb', battleMage.orbRadius * 2, '#ff5eb7');
     lightning = createLightningView(babylon, scene);
+    impacts = createImpactView(babylon, scene);
     const renderBurst = createBurstView(babylon, scene);
 
     enter.addEventListener('click', requestPointerLock);
@@ -743,18 +806,22 @@ async function start() {
           run = { ...run, fireballs: [], chains: [], orbs: [] };
           finishEncounter(runSummary(run));
         } else if (run.fireballs.length) {
+          const before = run;
           run = advanceFireballs(run, seconds);
+          impacts.show(spellImpacts(before, run), 'fire');
           if (!run.fireballs.length && runeNotice === 'Fireball cast') {
             runeNotice = run.volleyHit ? 'Fireball hit' : 'Fireball missed';
           }
         }
         if (run.chains.length) {
           const result = advanceLightning(run, seconds);
+          impacts.show(spellImpacts(run, result.run), 'bolt');
           run = result.run;
           for (const { source, target } of result.arcs) lightning.jump(source, target);
         }
         if (run.health) run = collectCoins(run, position);
         renderWarnings(seconds, run.health < previousHealth);
+        impacts.update(seconds);
         if (soundButton.getAttribute('aria-pressed') === 'true') {
           for (const cue of combatSounds(beforeStep, run)) sound.play(cue);
         }

@@ -8,6 +8,18 @@ const fireballDamage = 100;
 const bolt = Object.freeze({ damage: 50, range: 4, targets: 4, delay: 0.12 });
 const axes = ['x', 'y', 'z'];
 
+// Diff a single damage step, never a spawn or restart. Identity survives movement.
+export function spellImpacts(before, after) {
+  if (before.enemies === after.enemies) return [];
+  const hits = [];
+  for (const enemy of before.enemies) {
+    const remaining = after.enemies.find(other => other.id === enemy.id);
+    const lost = enemy.health - (remaining?.health ?? 0);
+    if (lost > 0) hits.push({ x: enemy.x, z: enemy.z, lost, defeated: !remaining });
+  }
+  return hits;
+}
+
 export function castFireball(run, position, aim) {
   if (!run.health || run.phase !== 'combat') return run;
   const shot = releaseFireball(run.slots[run.selected] === 'Fireball', position, aim);

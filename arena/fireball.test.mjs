@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { advanceFireball, advanceFireballs, castFireball, releaseFireball } from './fireball.mjs';
+import { advanceFireball, advanceFireballs, castFireball, releaseFireball, spellImpacts } from './fireball.mjs';
 import { createLabDetector } from '../lab/gesture.mjs';
 import { createRun, cycleSlot, storeSpell } from './survival.mjs';
 import { createSwordsman } from './swordsman.mjs';
@@ -8,6 +8,19 @@ const { enemies } = createRun();
 
 const player = { x: 0, z: -5 };
 const aim = { yaw: 0, pitch: 0 };
+
+test('spell impacts distinguish damage, defeat, movement and a miss across simultaneous targets', () => {
+  const a = createSwordsman(0, 1, 0);
+  const b = createSwordsman(1, 2, 0);
+  const c = createSwordsman(2, 3, 0);
+  const before = { enemies: [a, b, c] };
+  assert.deepEqual(spellImpacts(before, before), []);
+  const after = { enemies: [{ ...c, z: 4 }, { ...a, health: 50 }] };
+  assert.deepEqual(spellImpacts(before, after), [
+    { x: 0, z: 1, lost: 50, defeated: false },
+    { x: 1, z: 2, lost: 100, defeated: true },
+  ]);
+});
 
 test('two stored Fireballs fly independently and defeat different enemies in one frame', () => {
   let run = storeSpell(storeSpell(createRun(), 'Fireball'), 'Fireball');

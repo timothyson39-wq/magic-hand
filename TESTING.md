@@ -2,6 +2,10 @@
 
 **December 15, 2026.** The [account-enabled Review 2 build](REVIEW-2.md) passed 56 gameplay and gesture checks, 2 wave design comparisons, 9 backend checks and 1 simulated round through sign-out. The earlier guest prototype passed 26 separate checks. Formal recognition and performance trials are planned. The thresholds below are proposed targets.
 
+## Spell impact feedback
+
+Fireball and Lightning Bolt impacts mark the reticle briefly in white for damage and gold for a defeat. Warm or blue sparks mark each affected enemy. Reduced motion disables the sparks. The automated check separates simultaneous defeats and damage from movement and misses. Pending visual check — compare a first Fireball on a knight with the finishing shot and test a chain against a group.
+
 ## Melee timing
 
 The attack animation now starts its downswing before the damage check. The contact pose coincides with the end of the warning. Automated tests check continuity into recovery for both melee enemies. Verify visually that the sword and hammer land as the directional marks disappear. Damage, dodge and Barrier timing are unchanged.
