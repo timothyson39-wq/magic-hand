@@ -114,7 +114,10 @@ class RunHistoryTests(AccountTestCase):
             files = {p.relative_to(dest).as_posix() for p in dest.rglob("*") if p.is_file()}
             self.assertEqual(files, SHARED_FILES | {"arena/" + name for name in ARENA_FILES | {"index.html"}})
             self.assertIn("hand-worker.mjs", files)
-            self.assertIn("data-guest", (dest / "arena/index.html").read_text(encoding="utf-8"))
+            entry = (dest / "arena/index.html").read_text(encoding="utf-8")
+            self.assertIn("data-guest", entry)
+            for path in ("../", "../../", "https://timothyson39-wq.github.io/career-research/"):
+                self.assertIn(f'href="{path}"', entry)
 
     def test_game_assets_and_private_files(self):
         browser = self.app.test_client()
