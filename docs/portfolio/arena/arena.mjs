@@ -8,6 +8,7 @@ import { classifyPose, createLabDetector } from '../gesture.mjs';
 import { createRuneTrail } from '../rune-trail.mjs';
 import { advanceFireballs, advanceLightning, castFireball, castLightning, emberSample, lightningPreview, spellImpacts } from './fireball.mjs';
 import {
+  practiceEnemies, spawnPracticeEnemy, maxEnemiesPerWave,
   collectCoins, createRun, pickupHint, pickupNotice, preparationPrompt, recordCombatTime, spawnPreview, startNextWave,
   blinkPreview, castBlink, castLeap, cycleSlot, healPreview, spellKey, spendSelectedSpell, storeSpell,
 } from './survival.mjs';
@@ -85,7 +86,22 @@ const handView = document.querySelector('#hand-view');
 const drawTrail = createRuneTrail(document.querySelector('#rune-trail'), handPreview);
 const lookHint = document.querySelector('#look-hint');
 const exitHint = document.querySelector('#exit-hint');
-const readyText = 'Use WASD to dodge when the Swordsman raises its sword. Press Esc to pause.';
+const practice = new URLSearchParams(window.location.search).get('mode') === 'practice';
+let enemyIndex = 0;
+const spawnInfo = document.querySelector('#spawn-info');
+const modeLink = document.querySelector('#mode-link');
+if (practice) {
+  document.title = 'Magic Hand | Test Grounds';
+  document.querySelector('#title').textContent = 'Test Grounds';
+  document.querySelector('#enemy-guide').hidden = true;
+  modeLink.href = './';
+  modeLink.textContent = 'Back to survival';
+  enter.textContent = 'Enter Test Grounds';
+  cameraStatus.textContent = 'Optional webcam for drawing runes, Barrier and Arcane Burst. Frames stay on this device.';
+}
+const readyText = practice
+  ? 'Start empty. Press P to choose an enemy and right-click to spawn it. Draw a rune or cycle spells with F. E casts. R clears the room and resets health to 50. Scores are off.'
+  : 'Use WASD to dodge when the Swordsman raises its sword. Press Esc to pause.';
 const movementKeys = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ShiftLeft', 'ShiftRight']);
 const pressed = new Set();
 const releaseKeys = () => pressed.clear();
@@ -103,7 +119,7 @@ document.querySelector('#sensitivity-reset').addEventListener('click', () => set
 setLookSpeed(100);
 let position = { x: 0, z: -5 };
 let rotation = { yaw: 0, pitch: 0 };
-let run = createRun();
+let run = createRun({ practice });
 let lightning;
 let impacts;
 let account;
@@ -115,6 +131,7 @@ const slotBar = document.querySelector('#slots');
 const runeSymbols = Object.freeze({
   Fireball: 'L', Heal: 'V', Blink: '→', 'Lightning Bolt': 'Z', Haste: '>', Leap: '∧',
 });
+const practiceSpells = Object.keys(runeSymbols);
 const slotViews = run.slots.map((_, index) => {
   const item = document.createElement('li');
   const number = document.createElement('kbd');
@@ -359,7 +376,7 @@ function releaseSelectedSpell() {
     impacts.show(hits, 'bolt');
     run = strike.run;
     lightning.flash(position, rotation, strike.end);
-    notifyRune(hits.length ? 'Lightning Bolt · ' + hits[0].lost + ' damage' : 'Lightning Bolt missed');
+    notifyRune(hits.length ? 'Lightning Bolt · ' + hits[0].lost + ' damage' : practice ? 'Lightning Bolt cast' : 'Lightning Bolt missed');
     updateSlots();
     updateRunHud();
     return;
@@ -385,7 +402,13 @@ function updateRunHud() {
     if (hasteStatus.textContent !== hasteText) hasteStatus.textContent = hasteText;
   }
   const bonus = recentCoins ? ' (+' + recentCoins.points + ')' : '';
-  const score = 'Wave ' + run.wave + ' · Score ' + run.score + bonus + ' · Enemies left ' + run.enemies.length;
+  if (practice) {
+    const label = 'P · ' + practiceEnemies[enemyIndex].name + ' · ' + run.enemies.length + '/' + maxEnemiesPerWave + ' · Right-click to spawn';
+    if (spawnInfo.textContent !== label) spawnInfo.textContent = label;
+    spawnInfo.hidden = false;
+  }
+  const score = practice ? 'Test Grounds · F cycle · E cast · R reset'
+    : 'Wave ' + run.wave + ' · Score ' + run.score + bonus + ' · Enemies left ' + run.enemies.length;
   if (runScore.dataset.pickup !== String(Boolean(recentCoins))) runScore.dataset.pickup = String(Boolean(recentCoins));
   if (runScore.textContent !== score) runScore.textContent = score;
   wavePrompt.hidden = run.phase !== 'prepare';
@@ -402,7 +425,8 @@ function finishEncounter(message) {
   releaseDrag();
   dragMode = false;
   status.textContent = message;
-  enter.textContent = 'Restart arena';
+  modeLink.hidden = false;
+  enter.textContent = practice ? 'Restart practice' : 'Restart arena';
   updateControls();
   if (account?.signedIn) {
     pendingRun = completedRun(runId, run);
@@ -414,6 +438,7 @@ async function saveResult() {
   if (!pendingRun || saveState === 'saving') return;
   saveState = 'saving';
   discard.hidden = true;
+  modeLink.hidden = true;
   enter.disabled = true;
   retrySave.hidden = true;
   saveStatus.hidden = false;
@@ -440,6 +465,7 @@ async function saveResult() {
     discard.hidden = false;
   }
   enter.disabled = restartAction(saveState) !== 'restart';
+  modeLink.hidden = enter.disabled;
   if (outcome === 'retry') retrySave.focus();
 }
 
@@ -777,8 +803,9 @@ function updateControls() {
   warnings.hidden = !playing;
   if (!playing) {
     if (run.health && !enter.disabled) {
-      enter.textContent = 'Resume arena';
-      status.textContent = 'Paused · Wave ' + run.wave + ' · Health ' + run.health + ' · Score ' + run.score;
+      modeLink.hidden = !practice;
+      enter.textContent = practice ? 'Resume practice' : 'Resume arena';
+      status.textContent = practice ? readyText : 'Paused · Wave ' + run.wave + ' · Health ' + run.health + ' · Score ' + run.score;
     }
     damageLeft = 0;
     damage.hidden = true;
@@ -808,7 +835,7 @@ async function requestPointerLock() {
   paused = false;
   if (!run.health) {
     saveState = 'idle';
-    run = createRun();
+    run = createRun({ practice });
     recentCoins = null;
     updateSlots();
     notifyRune('');
@@ -820,7 +847,7 @@ async function requestPointerLock() {
     rotation = { yaw: 0, pitch: 0 };
     status.textContent = readyText;
     updateRunHud();
-    enter.textContent = 'Enter arena';
+    enter.textContent = practice ? 'Enter Test Grounds' : 'Enter arena';
   }
   if (account?.signedIn && !runId) runId = crypto.randomUUID();
   if (typeof canvas.requestPointerLock !== 'function') {
@@ -835,7 +862,7 @@ async function requestPointerLock() {
 }
 
 async function start() {
-  const accountRequest = document.documentElement?.hasAttribute('data-guest') ? null : arenaAccount();
+  const accountRequest = practice || document.documentElement?.hasAttribute('data-guest') ? null : arenaAccount();
   try {
     const babylon = await loadBabylon();
     if (!babylon.Engine.isSupported()) {
@@ -888,7 +915,24 @@ async function start() {
     document.addEventListener('mousemove', event => {
       if (isLocked()) mouseLook.queue(event.movementX, event.movementY);
     });
+    if (practice) {
+      canvas.addEventListener('contextmenu', event => {
+        if (isPlaying()) event.preventDefault();
+      });
+    }
     canvas.addEventListener('pointerdown', event => {
+      if (practice && event.button === 2 && isPlaying()) {
+        event.preventDefault();
+        const enemy = practiceEnemies[enemyIndex];
+        const next = spawnPracticeEnemy(run, position, rotation.yaw, enemy.kind);
+        if (next === run) {
+          notifyRune(run.enemies.length >= maxEnemiesPerWave ? 'Enemy limit reached · R to clear' : 'Look toward open ground');
+        } else {
+          run = next;
+          updateRunHud();
+        }
+        return;
+      }
       if (event.button !== 0) return;
       if (isLocked()) {
         fireStoredSpell();
@@ -930,6 +974,33 @@ async function start() {
     }, { passive: false });
     window.addEventListener('keydown', event => {
       if (!isPlaying() || event.ctrlKey || event.altKey || event.metaKey || event.isComposing) return;
+      if (practice && ['KeyF', 'KeyR', 'KeyP'].includes(event.code)) {
+        event.preventDefault();
+        if (event.repeat) return;
+        if (event.code === 'KeyP') {
+          enemyIndex = (enemyIndex + 1) % practiceEnemies.length;
+          updateRunHud();
+          return;
+        }
+        if (event.code === 'KeyR') {
+          run = createRun({ practice });
+          position = { x: 0, z: -5 };
+          rotation = { yaw: 0, pitch: 0 };
+          lightning.clear();
+          impacts.clear();
+          resetGesture();
+          notifyRune('Practice reset');
+        } else {
+          const slots = run.slots.slice();
+          const next = practiceSpells.indexOf(slots[run.selected]) + 1;
+          slots[run.selected] = practiceSpells[next % practiceSpells.length];
+          run = { ...run, slots };
+          notifyRune(slots[run.selected] + ' · E to cast');
+        }
+        updateSlots();
+        updateRunHud();
+        return;
+      }
       if (event.code === 'Space') {
         event.preventDefault();
         if (!event.repeat) position = takeOff(position, movementInput());
@@ -988,12 +1059,12 @@ async function start() {
       if (!run.health) {
         lightning.clear();
         run = { ...run, fireballs: [], chains: [], orbs: [] };
-        finishEncounter(runSummary(run));
+        finishEncounter(practice ? 'Practice ended. Restart with an empty room and 50 health.' : runSummary(run));
       } else if (run.fireballs.length) {
         const before = run;
         run = advanceFireballs(run, seconds);
         impacts.show(spellImpacts(before, run), 'fire');
-        if (!run.fireballs.length && runeNotice === 'Fireball cast') {
+        if (!practice && !run.fireballs.length && runeNotice === 'Fireball cast') {
           notifyRune(run.volleyHit ? 'Fireball hit' : 'Fireball missed');
         }
       }

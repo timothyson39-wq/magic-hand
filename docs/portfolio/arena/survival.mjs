@@ -8,10 +8,10 @@ const firstMageWave = 3;
 const slotCount = 5;
 const healAmount = 25;
 
-export function createRun() {
+export function createRun({ practice = false } = {}) {
   return {
-    wave: 1, phase: 'combat', score: 0, defeated: 0, health: duel.health,
-    barrierLeft: 0, burstLeft: 0, enemies: [createSwordsman(0, 3.5, Math.PI)], combatMs: 0, coins: [],
+    practice, wave: 1, phase: 'combat', score: 0, defeated: 0, health: practice ? duel.health / 2 : duel.health,
+    barrierLeft: 0, burstLeft: 0, enemies: practice ? [] : [createSwordsman(0, 3.5, Math.PI)], combatMs: 0, coins: [],
     slots: Array(slotCount).fill(null), selected: 0,
     fireballs: [], chains: [], orbs: [], blockLeft: 0, blockKind: null, burst: null, hasteLeft: 0,
   };
@@ -76,7 +76,7 @@ export function castBlink(run, position, yaw) {
 }
 
 export function recordCombatTime(run, seconds) {
-  if (run.phase !== 'combat') return run;
+  if (run.practice || run.phase !== 'combat') return run;
   return { ...run, combatMs: run.combatMs + seconds * 1000 };
 }
 
@@ -90,6 +90,7 @@ export function damageEnemy(run, enemy, damage) {
 export function defeatEnemy(run, enemy) {
   if (!run.enemies.includes(enemy)) return run;
   const enemies = run.enemies.filter(other => other !== enemy);
+  if (run.practice) return { ...run, enemies };
   const defeated = run.defeated + 1;
   // Keep the pile within one pickup radius, with a distinct ID for every coin.
   const count = enemyStats(enemy.kind).coins;
@@ -154,6 +155,29 @@ export function collectCoins(run, player) {
   return { ...run, coins, score: run.score + run.coins.length - coins.length };
 }
 
+export const practiceEnemies = [
+  { kind: 'swordsman', name: 'Swordsman' },
+  { kind: 'mage', name: 'Battle Mage' },
+  { kind: 'knight', name: 'Heavy Knight' },
+];
+
+export function spawnPracticeEnemy(run, player, yaw, kind) {
+  if (!run.practice || !run.health || run.enemies.length >= maxEnemiesPerWave ||
+      !practiceEnemies.some(enemy => enemy.kind === kind)) return run;
+  // Prefer the crosshair direction, then nearby clear ground within view.
+  for (const distance of [6, 4, 8, 3]) {
+    for (const angle of [0, -0.32, 0.32, -0.6, 0.6]) {
+      const x = player.x + Math.sin(yaw + angle) * distance;
+      const z = player.z + Math.cos(yaw + angle) * distance;
+      if (Math.abs(x) > arena.halfWidth - 1 || Math.abs(z) > arena.halfDepth - 1) continue;
+      if (run.enemies.some(e => Math.hypot(e.x - x, e.z - z) < 2 * duel.bodyClearance)) continue;
+      const enemy = createEnemy(kind, x, z, Math.atan2(player.x - x, player.z - z));
+      return { ...run, enemies: [...run.enemies, enemy] };
+    }
+  }
+  return run;
+}
+
 export function waveRoster(wave) {
   const count = Math.min(maxEnemiesPerWave, 1 + Math.floor(wave / 2));
   const kinds = Array(count).fill('swordsman');
@@ -177,7 +201,7 @@ export function preparationPrompt(run) {
 }
 
 export function spawnPreview(run, player, yaw = 0) {
-  if (run.phase !== 'prepare' || !run.health) return null;
+  if (run.practice || run.phase !== 'prepare' || !run.health) return null;
   const z = player.z >= 0 ? -5 : 5;
   const spawnSpacing = 3.5;
   const points = waveRoster(run.wave + 1).map((kind, index, roster) => {
