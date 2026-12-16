@@ -1,0 +1,74 @@
+.game-nav {
+  width: min(70rem, 94%);
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: .6rem 1.5rem;
+  padding-block: .85rem;
+}
+.game-nav .brand { width: auto; }
+.game-nav .page-links {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: .2rem 1.2rem;
+  flex-wrap: wrap;
+}
+.game-nav .page-links a {
+  font: 500 .93rem/1.4 system-ui, sans-serif;
+  color: #e4e9df;
+  text-decoration: none;
+  padding-block: .5rem;
+  min-height: 0;
+}
+.game-nav .page-links a:hover { color: #ffcf74; text-decoration: underline; }
+a.play-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .65em;
+  padding: .78rem 1.18rem;
+  min-height: 2.85rem;
+  border-radius: .6rem;
+  background: linear-gradient(115deg, #ffe49a, #ffb343);
+  color: #17221b;
+  font: 780 .96rem/1.15 system-ui, sans-serif;
+  text-decoration: none;
+  box-shadow: inset 0 1px #fff3ca, 0 3px 0 #9a5a21, 0 5px 22px #ffab3229;
+  white-space: nowrap;
+  transition: transform .16s, box-shadow .16s;
+}
+a.play-link::before {
+  content: "";
+  width: .8em;
+  height: .96em;
+  background: currentColor;
+  clip-path: polygon(0 0,100% 50%,0 100%);
+}
+a.play-link:hover, a.play-link:focus-visible {
+  background: #ffe49c;
+  color: #17221b;
+  text-decoration: none;
+  box-shadow: 0 3px 0 #9a5a21, 0 6px 32px #ffb94455;
+  transform: translateY(-2px);
+}
+a.play-link:active { transform: translateY(2px); }
+@media (max-width: 68rem) {
+  .game-nav { grid-template-columns: 1fr auto; gap: .5rem .6rem; }
+  .game-nav .page-links { grid-area: 2 / 1 / 3 / -1; justify-content: flex-start; }
+  .game-nav .play-link { grid-area: 1 / 2; }
+}
+@media (max-width: 32rem) {
+  .header-row.game-nav .page-links { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; }
+  .header-row.game-nav .page-links a { justify-content: center; }
+  .game-nav .play-link { font-size: .84rem; padding: .7rem .75rem; }
+  .game-nav .page-links { gap: .1rem .9rem; }
+  .game-nav .page-links a { font-size: .84rem; padding-block: .36rem; }
+  .game-nav .brand, .game-nav .wordmark { font-size: 1.05rem; }
+  .game-nav .brand-mark { display: none; }
+  .game-nav .brand b { width: 1.75rem; height: 1.75rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  a.play-link { transition: none; }
+  a.play-link:hover, a.play-link:focus-visible, a.play-link:active { transform: none; }
+}

@@ -37,7 +37,32 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
 nav { display: flex; flex-wrap: wrap; gap: .25rem 1.2rem; }
 nav a { min-height: 2.75rem; display: inline-flex; align-items: center; }
 
-.hero { padding-block: clamp(3rem, 8vw, 6rem); background: linear-gradient(135deg, #171b19, #232b26); border-bottom: 1px solid var(--border); }
+.hero {
+  padding-block: clamp(2.25rem, 5vw, 4.5rem);
+  background: linear-gradient(105deg, #101c19, #213a30);
+  border-bottom: 1px solid var(--border);
+}
+.hero .wrap {
+  width: min(70rem, 92%);
+  background: url("portfolio/field.svg") right center / 47% auto no-repeat;
+}
+.hero .intro { max-width: min(49%, 40ch); font-size: 1.18rem; margin-bottom: 1rem; }
+.hero h1 { font-size: clamp(3.5rem, 7.3vw, 5.9rem); margin: .4rem 0 1.3rem; letter-spacing: -.04em; }
+.hero a.play-hero {
+  font-size: clamp(2.1rem, 4vw, 3.3rem);
+  padding: .48em 1.05em;
+  border-radius: .34em;
+  letter-spacing: -.035em;
+  gap: .5em;
+}
+.requirements { margin: 1rem 0 1.4rem; font-size: .9rem; color: #c8d8cc; }
+.hero-links { display: flex; flex-wrap: wrap; gap: .5rem 1.3rem; }
+@media (max-width: 52rem) {
+  .hero .wrap { background: none; max-width: 35rem; }
+  .hero .intro { max-width: none; }
+  .hero a.play-hero { width: 100%; font-size: clamp(2rem, 9vw, 3rem); }
+  .requirements { font-size: .83rem; }
+}
 .eyebrow { margin: 0; color: var(--accent); font-size: .875rem; letter-spacing: .08em; text-transform: uppercase; }
 h1, h2, h3 { line-height: 1.15; }
 h1, h2 { font-family: var(--heading); font-weight: normal; }
