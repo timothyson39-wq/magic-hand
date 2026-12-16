@@ -85,7 +85,20 @@ const handView = document.querySelector('#hand-view');
 const drawTrail = createRuneTrail(document.querySelector('#rune-trail'), handPreview);
 const lookHint = document.querySelector('#look-hint');
 const exitHint = document.querySelector('#exit-hint');
-const readyText = 'Use WASD to dodge when the Swordsman raises its sword. Press Esc to pause.';
+const practice = new URLSearchParams(window.location.search).get('mode') === 'practice';
+const modeLink = document.querySelector('#mode-link');
+if (practice) {
+  document.title = 'Magic Hand | Test Grounds';
+  document.querySelector('#title').textContent = 'Test Grounds';
+  document.querySelector('#enemy-guide').hidden = true;
+  modeLink.href = './';
+  modeLink.textContent = 'Back to survival';
+  enter.textContent = 'Enter Test Grounds';
+  cameraStatus.textContent = 'Optional webcam for drawing runes, Barrier and Arcane Burst. Frames stay on this device.';
+}
+const readyText = practice
+  ? 'No enemies or saved scores. Draw a rune or press F to cycle spells in the selected slot. Press E to cast. R resets practice to half health.'
+  : 'Use WASD to dodge when the Swordsman raises its sword. Press Esc to pause.';
 const movementKeys = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ShiftLeft', 'ShiftRight']);
 const pressed = new Set();
 const releaseKeys = () => pressed.clear();
@@ -103,7 +116,7 @@ document.querySelector('#sensitivity-reset').addEventListener('click', () => set
 setLookSpeed(100);
 let position = { x: 0, z: -5 };
 let rotation = { yaw: 0, pitch: 0 };
-let run = createRun();
+let run = createRun({ practice });
 let lightning;
 let impacts;
 let account;
@@ -115,6 +128,7 @@ const slotBar = document.querySelector('#slots');
 const runeSymbols = Object.freeze({
   Fireball: 'L', Heal: 'V', Blink: '→', 'Lightning Bolt': 'Z', Haste: '>', Leap: '∧',
 });
+const practiceSpells = Object.keys(runeSymbols);
 const slotViews = run.slots.map((_, index) => {
   const item = document.createElement('li');
   const number = document.createElement('kbd');
@@ -359,7 +373,7 @@ function releaseSelectedSpell() {
     impacts.show(hits, 'bolt');
     run = strike.run;
     lightning.flash(position, rotation, strike.end);
-    notifyRune(hits.length ? 'Lightning Bolt · ' + hits[0].lost + ' damage' : 'Lightning Bolt missed');
+    notifyRune(hits.length ? 'Lightning Bolt · ' + hits[0].lost + ' damage' : practice ? 'Lightning Bolt cast' : 'Lightning Bolt missed');
     updateSlots();
     updateRunHud();
     return;
@@ -385,7 +399,8 @@ function updateRunHud() {
     if (hasteStatus.textContent !== hasteText) hasteStatus.textContent = hasteText;
   }
   const bonus = recentCoins ? ' (+' + recentCoins.points + ')' : '';
-  const score = 'Wave ' + run.wave + ' · Score ' + run.score + bonus + ' · Enemies left ' + run.enemies.length;
+  const score = practice ? 'Test Grounds · F cycle · E cast · R reset'
+    : 'Wave ' + run.wave + ' · Score ' + run.score + bonus + ' · Enemies left ' + run.enemies.length;
   if (runScore.dataset.pickup !== String(Boolean(recentCoins))) runScore.dataset.pickup = String(Boolean(recentCoins));
   if (runScore.textContent !== score) runScore.textContent = score;
   wavePrompt.hidden = run.phase !== 'prepare';
@@ -402,6 +417,7 @@ function finishEncounter(message) {
   releaseDrag();
   dragMode = false;
   status.textContent = message;
+  modeLink.hidden = false;
   enter.textContent = 'Restart arena';
   updateControls();
   if (account?.signedIn) {
@@ -414,6 +430,7 @@ async function saveResult() {
   if (!pendingRun || saveState === 'saving') return;
   saveState = 'saving';
   discard.hidden = true;
+  modeLink.hidden = true;
   enter.disabled = true;
   retrySave.hidden = true;
   saveStatus.hidden = false;
@@ -440,6 +457,7 @@ async function saveResult() {
     discard.hidden = false;
   }
   enter.disabled = restartAction(saveState) !== 'restart';
+  modeLink.hidden = enter.disabled;
   if (outcome === 'retry') retrySave.focus();
 }
 
@@ -777,8 +795,9 @@ function updateControls() {
   warnings.hidden = !playing;
   if (!playing) {
     if (run.health && !enter.disabled) {
-      enter.textContent = 'Resume arena';
-      status.textContent = 'Paused · Wave ' + run.wave + ' · Health ' + run.health + ' · Score ' + run.score;
+      modeLink.hidden = !practice;
+      enter.textContent = practice ? 'Resume practice' : 'Resume arena';
+      status.textContent = practice ? readyText : 'Paused · Wave ' + run.wave + ' · Health ' + run.health + ' · Score ' + run.score;
     }
     damageLeft = 0;
     damage.hidden = true;
@@ -835,7 +854,7 @@ async function requestPointerLock() {
 }
 
 async function start() {
-  const accountRequest = document.documentElement?.hasAttribute('data-guest') ? null : arenaAccount();
+  const accountRequest = practice || document.documentElement?.hasAttribute('data-guest') ? null : arenaAccount();
   try {
     const babylon = await loadBabylon();
     if (!babylon.Engine.isSupported()) {
@@ -930,6 +949,28 @@ async function start() {
     }, { passive: false });
     window.addEventListener('keydown', event => {
       if (!isPlaying() || event.ctrlKey || event.altKey || event.metaKey || event.isComposing) return;
+      if (practice && (event.code === 'KeyF' || event.code === 'KeyR')) {
+        event.preventDefault();
+        if (event.repeat) return;
+        if (event.code === 'KeyR') {
+          run = createRun({ practice });
+          position = { x: 0, z: -5 };
+          rotation = { yaw: 0, pitch: 0 };
+          lightning.clear();
+          impacts.clear();
+          resetGesture();
+          notifyRune('Practice reset');
+        } else {
+          const slots = run.slots.slice();
+          const next = practiceSpells.indexOf(slots[run.selected]) + 1;
+          slots[run.selected] = practiceSpells[next % practiceSpells.length];
+          run = { ...run, slots };
+          notifyRune(slots[run.selected] + ' · E to cast');
+        }
+        updateSlots();
+        updateRunHud();
+        return;
+      }
       if (event.code === 'Space') {
         event.preventDefault();
         if (!event.repeat) position = takeOff(position, movementInput());
@@ -993,7 +1034,7 @@ async function start() {
         const before = run;
         run = advanceFireballs(run, seconds);
         impacts.show(spellImpacts(before, run), 'fire');
-        if (!run.fireballs.length && runeNotice === 'Fireball cast') {
+        if (!practice && !run.fireballs.length && runeNotice === 'Fireball cast') {
           notifyRune(run.volleyHit ? 'Fireball hit' : 'Fireball missed');
         }
       }

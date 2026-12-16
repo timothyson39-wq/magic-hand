@@ -43,6 +43,8 @@ The game runs in real time. The camera is intended for local gesture processing 
 
 ### Run the Training Arena
 
+Choose **Test Grounds** from the arena menu to practice without enemies, waves or saved scores. Draw runes normally or press **F** to cycle through the six stored spells in your selected slot. **E** casts and **R** clears the room, slots and cooldowns and returns you to half health for testing Heal. Barrier and Arcane Burst use webcam gestures.
+
 From the repository root, run `node lab/serve.mjs` and open [the local arena](http://127.0.0.1:4173/arena/) in a desktop browser with WebGL. The browser downloads the pinned Babylon.js runtime. Select **Enter arena**, use **WASD** to move, and look with the mouse. If the browser blocks mouse capture, the arena uses click-and-drag look. Press **Esc** to return to the entry screen. Run `node --test arena/movement.test.mjs` to check movement, wall limits, and mouse look.
 
 The outdoor training field keeps the same flat 24 × 20 meter play area. Low stone walls mark the movement limits, even during Leap. Colored banners mark the four sides, and the central ring shows a 3-meter radius for practicing Burst from the center. Pines and hills are scenery outside the boundary. Restart any server already running before this update so it serves the new field module.

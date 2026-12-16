@@ -42,6 +42,7 @@
       <button id="enter" type="button" disabled>Enter arena</button>
       <button id="camera-toggle" type="button">Enable webcam</button>
       <button id="sound-toggle" type="button" aria-pressed="false" hidden>Sound off</button>
+      <a id="mode-link" href="?mode=practice">Test Grounds · Practice without enemies</a>
       <p><a id="account-link" href="/login" hidden>Sign in to save runs</a></p>
       <p id="camera-status" role="status">Enable the webcam for spells. Camera frames stay on this device.</p>
       <details>
@@ -54,7 +55,7 @@
         </div>
         <p><label><input id="reduce-effects" type="checkbox" autocomplete="off"> Reduce spell motion and flashes</label></p>
       </details>
-      <details>
+      <details id="enemy-guide">
         <summary>Enemies and scoring</summary>
         <p>Walk over coins for points. Swordsmen drop one. From wave 3, purple Battle Mages drop two. Sidestep or block their pink orbs. From wave 5, Heavy Knights drop three. Move out of the red circle, jump at impact or block the slam.</p>
         <p>Marks around your aim point show which direction an attack is charging from. A mark below means behind you. The bar fills as the attack approaches. Moving away can still make it miss.</p>

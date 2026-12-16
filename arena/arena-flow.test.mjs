@@ -34,7 +34,7 @@ class Model {
   static MergeMeshes(parts) { assert.ok(parts.length); return new Model(); }
 }
 
-test('arena boots, shows an incoming attack, pauses on blur and restarts a guest run', async t => {
+async function boot(t, search = '') {
   const html = await readFile(new URL('index.html', import.meta.url), 'utf8');
   const elements = new Map([...html.matchAll(/id="([^"]+)"/g)].map(m => ['#' + m[1], new Element()]));
   const get = selector => {
@@ -62,6 +62,7 @@ test('arena boots, shows an incoming attack, pauses on blur and restarts a guest
   };
   const preference = Object.assign(new EventTarget(), { matches: true });
   const win = Object.assign(new EventTarget(), { BABYLON: B, matchMedia: () => preference });
+  win.location = { search };
   globalThis.window = win;
   globalThis.document = page;
   t.after(() => { delete globalThis.document; delete globalThis.window; });
@@ -74,10 +75,39 @@ test('arena boots, shows an incoming attack, pauses on blur and restarts a guest
     },
   });
   t.after(() => hook.deregister());
-  await import('./arena.mjs');
+  await import('./arena.mjs' + search);
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(get('#enter').disabled, false, get('#status').textContent);
   assert.equal(get('#slots').childElementCount, 5);
+  return { win, get, frame, preference, request };
+}
+
+test('Test Grounds stays enemy-free and allows casting and resetting without an account', async t => {
+  const { get, win, frame, request } = await boot(t, '?mode=practice');
+  assert.equal(get('#title').textContent, 'Test Grounds');
+  get('#enter').click();
+  const press = code => win.dispatchEvent(Object.assign(new Event('keydown'), { code }));
+  press('KeyN');
+  for (let i = 0; i < 400; i++) frame();
+  assert.match(get('#run-score').textContent, /Test Grounds/);
+  assert.equal(get('#health').textContent, 'Health 50 / 100');
+  assert.equal(get('#wave-prompt').hidden, true);
+  press('Digit3');
+  press('KeyF');
+  press('KeyF');
+  press('KeyE');
+  frame();
+  assert.equal(get('#health').textContent, 'Health 75 / 100');
+  press('KeyR');
+  frame();
+  assert.equal(get('#health').textContent, 'Health 50 / 100');
+  win.dispatchEvent(new Event('blur'));
+  assert.equal(get('#enter').textContent, 'Resume practice');
+  assert.equal(request.mock.callCount(), 0);
+});
+
+test('arena boots, shows an incoming attack, pauses on blur and restarts a guest run', async t => {
+  const { get, win, frame, preference, request } = await boot(t);
   const effects = get('#reduce-effects');
   assert.equal(effects.checked, true);
   preference.dispatchEvent(Object.assign(new Event('change'), { matches: false }));

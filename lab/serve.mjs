@@ -28,7 +28,7 @@ createServer(async (request, response) => {
     response.writeHead(308, { Location: '/arena/' }).end();
     return;
   }
-  const asset = files.get(request.url);
+  const asset = files.get(request.url.split('?')[0]);
   if (!asset || (request.method !== 'GET' && request.method !== 'HEAD')) {
     response.writeHead(404).end('Not found');
     return;

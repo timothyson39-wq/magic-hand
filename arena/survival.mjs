@@ -8,10 +8,10 @@ const firstMageWave = 3;
 const slotCount = 5;
 const healAmount = 25;
 
-export function createRun() {
+export function createRun({ practice = false } = {}) {
   return {
-    wave: 1, phase: 'combat', score: 0, defeated: 0, health: duel.health,
-    barrierLeft: 0, burstLeft: 0, enemies: [createSwordsman(0, 3.5, Math.PI)], combatMs: 0, coins: [],
+    practice, wave: 1, phase: 'combat', score: 0, defeated: 0, health: practice ? duel.health / 2 : duel.health,
+    barrierLeft: 0, burstLeft: 0, enemies: practice ? [] : [createSwordsman(0, 3.5, Math.PI)], combatMs: 0, coins: [],
     slots: Array(slotCount).fill(null), selected: 0,
     fireballs: [], chains: [], orbs: [], blockLeft: 0, blockKind: null, burst: null, hasteLeft: 0,
   };
@@ -76,7 +76,7 @@ export function castBlink(run, position, yaw) {
 }
 
 export function recordCombatTime(run, seconds) {
-  if (run.phase !== 'combat') return run;
+  if (run.practice || run.phase !== 'combat') return run;
   return { ...run, combatMs: run.combatMs + seconds * 1000 };
 }
 
@@ -177,7 +177,7 @@ export function preparationPrompt(run) {
 }
 
 export function spawnPreview(run, player, yaw = 0) {
-  if (run.phase !== 'prepare' || !run.health) return null;
+  if (run.practice || run.phase !== 'prepare' || !run.health) return null;
   const z = player.z >= 0 ? -5 : 5;
   const spawnSpacing = 3.5;
   const points = waveRoster(run.wave + 1).map((kind, index, roster) => {
