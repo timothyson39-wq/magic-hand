@@ -58,7 +58,7 @@ async function boot(t, search = '') {
     Engine, Scene, Color4: Model, Vector3: Model, StandardMaterial: Model,
     UniversalCamera: Model, HemisphericLight: Model, Mesh: Model, TransformNode: Model,
     Color3: { FromHexString: build, Black: build },
-    MeshBuilder: { CreateBox: build, CreateGround: build, CreateCylinder: build, CreateTorus: build },
+    MeshBuilder: { CreateDisc: build, CreateSphere: build, CreateBox: build, CreateGround: build, CreateCylinder: build, CreateTorus: build },
   };
   const preference = Object.assign(new EventTarget(), { matches: true });
   const win = Object.assign(new EventTarget(), { BABYLON: B, matchMedia: () => preference });
@@ -82,7 +82,7 @@ async function boot(t, search = '') {
   return { win, get, frame, preference, request };
 }
 
-test('Test Grounds stays enemy-free and allows casting and resetting without an account', async t => {
+test('Test Grounds starts empty and supports casting, manual enemies, reset and restart without an account', async t => {
   const { get, win, frame, request } = await boot(t, '?mode=practice');
   assert.equal(get('#title').textContent, 'Test Grounds');
   get('#enter').click();
@@ -98,11 +98,30 @@ test('Test Grounds stays enemy-free and allows casting and resetting without an 
   press('KeyE');
   frame();
   assert.equal(get('#health').textContent, 'Health 75 / 100');
+  const spawn = () => get('#arena').dispatchEvent(Object.assign(new Event('pointerdown'), { button: 2 }));
+  press('KeyP');
+  spawn();
+  frame();
+  assert.match(get('#spawn-info').textContent, /Battle Mage.*1\/4/);
+  press('KeyP');
+  spawn();
+  frame();
+  assert.match(get('#spawn-info').textContent, /Heavy Knight.*2\/4/);
+  press('KeyP');
   press('KeyR');
+  assert.match(get('#spawn-info').textContent, /Swordsman.*0\/4/);
   frame();
   assert.equal(get('#health').textContent, 'Health 50 / 100');
   win.dispatchEvent(new Event('blur'));
   assert.equal(get('#enter').textContent, 'Resume practice');
+  get('#enter').click();
+  spawn();
+  for (let i = 0; i < 300; i++) frame();
+  assert.equal(get('#enter').textContent, 'Restart practice');
+  get('#enter').click();
+  frame();
+  assert.match(get('#spawn-info').textContent, /0\/4/);
+  assert.equal(get('#health').textContent, 'Health 50 / 100');
   assert.equal(request.mock.callCount(), 0);
 });
 

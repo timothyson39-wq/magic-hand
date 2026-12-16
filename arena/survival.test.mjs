@@ -20,7 +20,26 @@ test('enemy movement escalates after wave six without shortening the warning', (
   assert.equal(warning.health, 100);
   assert.equal(advanceEncounter(warning, player, 0.02).health, 75);
 });
-import { collectCoins, createRun, defeatEnemy, pickupHint, pickupNotice, preparationPrompt, spawnPreview, startNextWave } from './survival.mjs';
+import { spawnPracticeEnemy, collectCoins, createRun, defeatEnemy, pickupHint, pickupNotice, preparationPrompt, spawnPreview, startNextWave } from './survival.mjs';
+
+test('manual enemies require practice, clear ground and a free slot, and never start waves', () => {
+  const player = { x: 0, z: 0 };
+  const normal = createRun();
+  assert.equal(spawnPracticeEnemy(normal, player, 0, 'mage'), normal);
+  let run = createRun({ practice: true });
+  assert.equal(spawnPracticeEnemy(run, { x: 0, z: 9 }, 0, 'mage'), run);
+  const kinds = ['mage', 'knight', 'swordsman', 'mage'];
+  for (const kind of kinds) run = spawnPracticeEnemy(run, player, Math.PI / 2, kind);
+  assert.deepEqual(run.enemies.map(e => e.kind), kinds);
+  assert.equal(run.enemies[0].x, 6);
+  assert.equal(new Set(run.enemies.map(e => e.x + ',' + e.z)).size, 4);
+  assert.equal(spawnPracticeEnemy(run, player, 0, 'mage'), run);
+  for (const enemy of run.enemies) run = defeatEnemy(run, enemy);
+  assert.equal(run.phase, 'combat');
+  assert.equal(run.coins.length, 0);
+  assert.equal(run.enemies.length, 0);
+  assert.equal(spawnPracticeEnemy(run, player, 0, 'mage').enemies.length, 1);
+});
 
 test('pickup notice groups consecutive coins without counting drops or modifying score', () => {
   const run = createRun();

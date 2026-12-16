@@ -90,6 +90,7 @@ export function damageEnemy(run, enemy, damage) {
 export function defeatEnemy(run, enemy) {
   if (!run.enemies.includes(enemy)) return run;
   const enemies = run.enemies.filter(other => other !== enemy);
+  if (run.practice) return { ...run, enemies };
   const defeated = run.defeated + 1;
   // Keep the pile within one pickup radius, with a distinct ID for every coin.
   const count = enemyStats(enemy.kind).coins;
@@ -152,6 +153,29 @@ export function collectCoins(run, player) {
     if (outside(run.coins[i])) coins.push(run.coins[i]);
   }
   return { ...run, coins, score: run.score + run.coins.length - coins.length };
+}
+
+export const practiceEnemies = [
+  { kind: 'swordsman', name: 'Swordsman' },
+  { kind: 'mage', name: 'Battle Mage' },
+  { kind: 'knight', name: 'Heavy Knight' },
+];
+
+export function spawnPracticeEnemy(run, player, yaw, kind) {
+  if (!run.practice || !run.health || run.enemies.length >= maxEnemiesPerWave ||
+      !practiceEnemies.some(enemy => enemy.kind === kind)) return run;
+  // Prefer the crosshair direction, then nearby clear ground within view.
+  for (const distance of [6, 4, 8, 3]) {
+    for (const angle of [0, -0.32, 0.32, -0.6, 0.6]) {
+      const x = player.x + Math.sin(yaw + angle) * distance;
+      const z = player.z + Math.cos(yaw + angle) * distance;
+      if (Math.abs(x) > arena.halfWidth - 1 || Math.abs(z) > arena.halfDepth - 1) continue;
+      if (run.enemies.some(e => Math.hypot(e.x - x, e.z - z) < 2 * duel.bodyClearance)) continue;
+      const enemy = createEnemy(kind, x, z, Math.atan2(player.x - x, player.z - z));
+      return { ...run, enemies: [...run.enemies, enemy] };
+    }
+  }
+  return run;
 }
 
 export function waveRoster(wave) {

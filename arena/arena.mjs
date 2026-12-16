@@ -8,6 +8,7 @@ import { classifyPose, createLabDetector } from '../gesture.mjs';
 import { createRuneTrail } from '../rune-trail.mjs';
 import { advanceFireballs, advanceLightning, castFireball, castLightning, emberSample, lightningPreview, spellImpacts } from './fireball.mjs';
 import {
+  practiceEnemies, spawnPracticeEnemy, maxEnemiesPerWave,
   collectCoins, createRun, pickupHint, pickupNotice, preparationPrompt, recordCombatTime, spawnPreview, startNextWave,
   blinkPreview, castBlink, castLeap, cycleSlot, healPreview, spellKey, spendSelectedSpell, storeSpell,
 } from './survival.mjs';
@@ -86,6 +87,8 @@ const drawTrail = createRuneTrail(document.querySelector('#rune-trail'), handPre
 const lookHint = document.querySelector('#look-hint');
 const exitHint = document.querySelector('#exit-hint');
 const practice = new URLSearchParams(window.location.search).get('mode') === 'practice';
+let enemyIndex = 0;
+const spawnInfo = document.querySelector('#spawn-info');
 const modeLink = document.querySelector('#mode-link');
 if (practice) {
   document.title = 'Magic Hand | Test Grounds';
@@ -97,7 +100,7 @@ if (practice) {
   cameraStatus.textContent = 'Optional webcam for drawing runes, Barrier and Arcane Burst. Frames stay on this device.';
 }
 const readyText = practice
-  ? 'No enemies or saved scores. Draw a rune or press F to cycle spells in the selected slot. Press E to cast. R resets practice to half health.'
+  ? 'Start empty. Press P to choose an enemy and right-click to spawn it. Draw a rune or cycle spells with F. E casts. R clears the room and resets health to 50. Scores are off.'
   : 'Use WASD to dodge when the Swordsman raises its sword. Press Esc to pause.';
 const movementKeys = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ShiftLeft', 'ShiftRight']);
 const pressed = new Set();
@@ -399,6 +402,11 @@ function updateRunHud() {
     if (hasteStatus.textContent !== hasteText) hasteStatus.textContent = hasteText;
   }
   const bonus = recentCoins ? ' (+' + recentCoins.points + ')' : '';
+  if (practice) {
+    const label = 'P · ' + practiceEnemies[enemyIndex].name + ' · ' + run.enemies.length + '/' + maxEnemiesPerWave + ' · Right-click to spawn';
+    if (spawnInfo.textContent !== label) spawnInfo.textContent = label;
+    spawnInfo.hidden = false;
+  }
   const score = practice ? 'Test Grounds · F cycle · E cast · R reset'
     : 'Wave ' + run.wave + ' · Score ' + run.score + bonus + ' · Enemies left ' + run.enemies.length;
   if (runScore.dataset.pickup !== String(Boolean(recentCoins))) runScore.dataset.pickup = String(Boolean(recentCoins));
@@ -418,7 +426,7 @@ function finishEncounter(message) {
   dragMode = false;
   status.textContent = message;
   modeLink.hidden = false;
-  enter.textContent = 'Restart arena';
+  enter.textContent = practice ? 'Restart practice' : 'Restart arena';
   updateControls();
   if (account?.signedIn) {
     pendingRun = completedRun(runId, run);
@@ -827,7 +835,7 @@ async function requestPointerLock() {
   paused = false;
   if (!run.health) {
     saveState = 'idle';
-    run = createRun();
+    run = createRun({ practice });
     recentCoins = null;
     updateSlots();
     notifyRune('');
@@ -839,7 +847,7 @@ async function requestPointerLock() {
     rotation = { yaw: 0, pitch: 0 };
     status.textContent = readyText;
     updateRunHud();
-    enter.textContent = 'Enter arena';
+    enter.textContent = practice ? 'Enter Test Grounds' : 'Enter arena';
   }
   if (account?.signedIn && !runId) runId = crypto.randomUUID();
   if (typeof canvas.requestPointerLock !== 'function') {
@@ -907,7 +915,24 @@ async function start() {
     document.addEventListener('mousemove', event => {
       if (isLocked()) mouseLook.queue(event.movementX, event.movementY);
     });
+    if (practice) {
+      canvas.addEventListener('contextmenu', event => {
+        if (isPlaying()) event.preventDefault();
+      });
+    }
     canvas.addEventListener('pointerdown', event => {
+      if (practice && event.button === 2 && isPlaying()) {
+        event.preventDefault();
+        const enemy = practiceEnemies[enemyIndex];
+        const next = spawnPracticeEnemy(run, position, rotation.yaw, enemy.kind);
+        if (next === run) {
+          notifyRune(run.enemies.length >= maxEnemiesPerWave ? 'Enemy limit reached · R to clear' : 'Look toward open ground');
+        } else {
+          run = next;
+          updateRunHud();
+        }
+        return;
+      }
       if (event.button !== 0) return;
       if (isLocked()) {
         fireStoredSpell();
@@ -949,9 +974,14 @@ async function start() {
     }, { passive: false });
     window.addEventListener('keydown', event => {
       if (!isPlaying() || event.ctrlKey || event.altKey || event.metaKey || event.isComposing) return;
-      if (practice && (event.code === 'KeyF' || event.code === 'KeyR')) {
+      if (practice && ['KeyF', 'KeyR', 'KeyP'].includes(event.code)) {
         event.preventDefault();
         if (event.repeat) return;
+        if (event.code === 'KeyP') {
+          enemyIndex = (enemyIndex + 1) % practiceEnemies.length;
+          updateRunHud();
+          return;
+        }
         if (event.code === 'KeyR') {
           run = createRun({ practice });
           position = { x: 0, z: -5 };
@@ -1029,7 +1059,7 @@ async function start() {
       if (!run.health) {
         lightning.clear();
         run = { ...run, fireballs: [], chains: [], orbs: [] };
-        finishEncounter(runSummary(run));
+        finishEncounter(practice ? 'Practice ended. Restart with an empty room and 50 health.' : runSummary(run));
       } else if (run.fireballs.length) {
         const before = run;
         run = advanceFireballs(run, seconds);
