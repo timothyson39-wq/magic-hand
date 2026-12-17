@@ -96,7 +96,8 @@ export function createHandCamera(video, { onFrame, onStatus, shouldTrack = () =>
       onStatus('loading', 'Loading hand tracking…');
       const gate = createFrameGate();
       let pending;
-      let lastScan = -Infinity;
+      let nextScan = -Infinity;
+      let direct = typeof globalThis.VideoFrame === 'function';
       let videoTime;
       const useVideoFrames = typeof video.requestVideoFrameCallback === 'function';
       function presented(_, metadata) {
@@ -131,7 +132,9 @@ export function createHandCamera(video, { onFrame, onStatus, shouldTrack = () =>
         const job = { now, generation };
         pending = job;
         try {
-          const bitmap = await createImageBitmap(video);
+          // A transferable VideoFrame can share the camera's backing store.
+          // On unsupported devices retry with bitmaps, still in the worker.
+          const bitmap = direct ? new VideoFrame(video) : await createImageBitmap(video);
           if (activeSession !== session || pending !== job || generation !== job.generation || !shouldTrack()) {
             bitmap.close();
             if (pending === job) pending = undefined;
@@ -144,12 +147,17 @@ export function createHandCamera(video, { onFrame, onStatus, shouldTrack = () =>
             throw error;
           }
         } catch {
-          if (pending === job) failWorker();
+          if (pending === job) rejectFrame();
         }
+      }
+      function rejectFrame() {
+        if (!direct || !pending) return failWorker();
+        direct = false;
+        pending = undefined;
       }
       function receive({ data }) {
         if (activeSession !== session || !worker) return;
-        if (data.failed) return failWorker();
+        if (data.failed) return rejectFrame();
         if (data.ready) return ready();
         const job = pending;
         pending = undefined;
@@ -173,8 +181,9 @@ export function createHandCamera(video, { onFrame, onStatus, shouldTrack = () =>
           }
           // Skip intermediate frames instead of queuing gestures behind a slow scan.
           const interval = 1000 / (worker ? 30 : fallbackFps);
-          if (action === 'process' && !pending && now - lastScan >= interval - 2) {
-            lastScan = now;
+          // Allow small presentation jitter without accumulating a backlog.
+          if (action === 'process' && !pending && now >= nextScan - (worker ? 6 : 2)) {
+            nextScan = Math.max(nextScan, now - 3) + interval;
             if (worker) scan(now);
             else onFrame(tracker.detectForVideo(video, now), now);
           }

@@ -65,7 +65,7 @@ test('hiding the tab cancels pending camera permission and releases a late strea
   }
 });
 
-function cameraFixture(t) {
+function cameraFixture(t, frameType) {
   t.after(() => camera.stop());
   function stub(name, value) {
     const original = Object.getOwnPropertyDescriptor(globalThis, name);
@@ -92,6 +92,7 @@ function cameraFixture(t) {
   stub('performance', { now: () => clock });
   stub('requestAnimationFrame', callback => { frame = callback; });
   stub('cancelAnimationFrame', () => { frame = undefined; });
+  stub('VideoFrame', frameType);
   stub('OffscreenCanvas', class {});
   stub('createImageBitmap', async () => ({ close() { closed++; } }));
   stub('Worker', class {
@@ -166,4 +167,20 @@ test('stopping during bitmap capture releases the frame without posting it', asy
   await Promise.resolve();
   assert.equal(f.closed, 1);
   assert.deepEqual(f.messages, []);
+});
+
+test('direct frames avoid bitmap conversion and fall back inside the same worker', async t => {
+  let captures = 0;
+  const f = cameraFixture(t, class { constructor() { captures++; } });
+  const worker = await f.start();
+  await f.tick(0);
+  worker.reply();
+  await f.tick(29);
+  worker.reply({ failed: true });
+  await f.tick(70);
+  worker.reply();
+  assert.equal(captures, 2);
+  assert.deepEqual(f.messages, [0, 29, 70]);
+  assert.deepEqual(f.results, [0, 70]);
+  assert.ok(!worker.terminated);
 });

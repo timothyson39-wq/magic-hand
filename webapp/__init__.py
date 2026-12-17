@@ -15,7 +15,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 ROOT = Path(__file__).resolve().parent.parent
 USERNAME = re.compile(r"[A-Za-z0-9_]{3,32}")
 ARENA_FILES = {
-    "arena.mjs", "styles.css", "movement.mjs", "swordsman.mjs", "field.mjs", "sound.mjs",
+    "arena.mjs", "styles.css", "movement.mjs", "swordsman.mjs", "field.mjs", "sound.mjs", "pacing.mjs",
     "swordsman-model.mjs", "fireball.mjs", "survival.mjs", "run-history.mjs",
 }
 SHARED_FILES = {"gesture.mjs", "hand-camera.mjs", "hand-worker.mjs", "rune-trail.mjs"}

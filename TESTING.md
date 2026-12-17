@@ -16,6 +16,12 @@ The owner confirmed Haste recognition, Lightning chains, Barrier blocks against 
 
 Entering without a webcam shows how to reach the camera control with Esc. Permission and loading states have separate messages. While drawing, the rune instructions take priority over idle palm prompts. The simulated guest flow verifies the camera-off hint, hidden video and pause cleanup without requesting permission. Check the loading and drawing transitions on a real device.
 
+## Camera frame pacing
+
+Enable **Show FPS and hand tracking rate** in the arena settings. Compare the same view with the camera off and on in Chrome. Draw each rune, test Barrier and Burst, and repeat with four enemies. The overlay counts rendered frames and fresh tracking results per second. After sustained slow frames with tracking, the 3D view can drop to 90% then 80% resolution. It recovers in steps after eight steady seconds per step. Turning the webcam off restores full resolution on resume. Check the preview and trail stay aligned.
+
+The December 17 synthetic check at 1280 × 720 used the actual worker with a moving shape on a 640 × 480 stream. A 12-second sample after warmup with repeated Fireball and Lightning casts measured 0.41 ms per bitmap capture on the original build and 0.01 ms per direct capture after the camera change. Actual hand recognition and laptop performance need a physical webcam check.
+
 ## Reduced spell effects
 
 The entry and pause menu follows the device's reduced-motion preference until the player overrides it for the tab. Reduced effects remove Blink zoom and flash, impact sparks and Fireball tails. Bolt uses single lines and Burst shows one fixed floor ring. Attack warnings remain visible. The entry test checks system changes and manual override. Compare all four spells visually in both modes on the target laptop.

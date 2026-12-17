@@ -1,3 +1,4 @@
+import { createPacing } from './pacing.mjs';
 import { combatSounds, createSound } from './sound.mjs';
 import { buildField } from './field.mjs';
 import { advancePlayer, arena, createMouseLook, eyeLevel, simulationFrame, takeOff } from './movement.mjs';
@@ -14,6 +15,12 @@ import {
 } from './survival.mjs';
 import { arenaAccount, completedRun, restartAction, runSummary, saveCompletedRun } from './run-history.mjs';
 
+const pacing = createPacing();
+const statsLabel = document.querySelector('#frame-stats');
+const showStats = document.querySelector('#show-stats');
+function hide(element, hidden) {
+  if (element.hidden !== hidden) element.hidden = hidden;
+}
 const canvas = document.querySelector('#arena');
 const reducedEffects = document.querySelector('#reduce-effects');
 const motionPreference = window.matchMedia?.('(prefers-reduced-motion: reduce)');
@@ -42,14 +49,14 @@ function renderWarnings(seconds, tookDamage) {
   for (let index = 0; index < warnings.childElementCount; index++) {
     const marker = warnings.children[index];
     const cue = cues[index];
-    marker.hidden = !cue;
+    hide(marker, !cue);
     if (!cue) continue;
     if (marker.dataset.kind !== cue.kind) marker.dataset.kind = cue.kind;
     marker.style.transform = 'rotate(' + cue.bearing + 'rad) translateY(-12vmin)';
     marker.style.setProperty('--fill', Math.round(cue.progress * 100) + '%');
   }
   damageLeft = tookDamage ? hitCueDuration : Math.max(0, damageLeft - seconds);
-  damage.hidden = !damageLeft || !run.health;
+  hide(damage, !damageLeft || !run.health);
   if (!damage.hidden) damage.style.opacity = damageLeft / hitCueDuration;
 }
 const health = document.querySelector('#health');
@@ -83,7 +90,7 @@ soundButton.addEventListener('click', async () => {
 const cameraStatus = document.querySelector('#camera-status');
 const handPreview = document.querySelector('#hand-preview');
 const handView = document.querySelector('#hand-view');
-const drawTrail = createRuneTrail(document.querySelector('#rune-trail'), handPreview);
+const drawTrail = createRuneTrail(document.querySelector('#rune-trail'), handPreview, 320);
 const lookHint = document.querySelector('#look-hint');
 const exitHint = document.querySelector('#exit-hint');
 const practice = new URLSearchParams(window.location.search).get('mode') === 'practice';
@@ -223,6 +230,7 @@ const handCamera = createHandCamera(handPreview, {
   },
   onFrame(result, now) {
     if (!isPlaying()) return;
+    pacing.scan();
     const pose = classifyPose(result.worldLandmarks[0]);
     const tip = result.landmarks[0]?.[8];
     const gesture = detectGesture(pose, now, tip && { x: 1 - tip.x, y: tip.y },
@@ -262,7 +270,7 @@ function resetGesture() {
 
 function updateBurstHud(preview) {
   const showResult = preview !== null || (run.burst && duel.burstCooldown - run.burstLeft < 1.4);
-  burstResult.hidden = !showResult;
+  hide(burstResult, !showResult);
   if (preview !== null) {
     const message = 'Arcane Burst · ' + preview + ' in range';
     if (burstResult.textContent !== message) burstResult.textContent = message;
@@ -286,15 +294,15 @@ function updateBarrierHud() {
   const playing = isPlaying();
   if (playing) updateBurstHud(burstPreview(run, position, burstArmed));
   const feedback = barrierFeedback(run);
-  shield.hidden = !playing || run.barrierLeft <= 0;
+  hide(shield, !playing || run.barrierLeft <= 0);
   if (!shield.hidden) barrierStatus.style.setProperty('--remaining', 100 * run.barrierLeft / duel.barrierSeconds + '%');
   barrierStatus.classList.toggle('active', !shield.hidden);
-  handView.hidden = !playing || webcamState !== 'ready';
+  hide(handView, !playing || webcamState !== 'ready');
   const cameraHint = webcamState === 'off' ? 'Webcam off · Press Esc to enable gestures'
     : webcamState === 'loading' ? 'Loading hand tracking…'
     : webcamState === 'permission' ? 'Waiting for webcam permission…' : '';
-  barrierStatus.hidden = !playing || (Boolean(runePhase) && !feedback);
-  runeStatus.hidden = !playing || (!runePhase && !runeNotice);
+  hide(barrierStatus, !playing || (Boolean(runePhase) && !feedback));
+  hide(runeStatus, !playing || (!runePhase && !runeNotice));
   const message = feedback || cameraHint || (
     burstArmed && run.burstLeft === 0 && run.phase === 'combat' ? 'Open your palm for Arcane Burst'
     : barrierReady ? 'Barrier ready · close your fist'
@@ -392,8 +400,8 @@ function updateRunHud() {
   const count = runePhase ? null : lightningPreview(run, position, rotation);
   const chainHint = count ? '⚡ ×' + count : '';
   if (reticle.dataset.chain !== chainHint) reticle.dataset.chain = chainHint;
-  hasteStatus.hidden = run.hasteLeft <= 0 || !isPlaying();
-  hasteEdges.hidden = hasteStatus.hidden;
+  hide(hasteStatus, run.hasteLeft <= 0 || !isPlaying());
+  hide(hasteEdges, hasteStatus.hidden);
   if (!hasteStatus.hidden) {
     const motion = reducedEffects.checked ? 'off' : 'on';
     if (hasteEdges.dataset.motion !== motion) hasteEdges.dataset.motion = motion;
@@ -405,15 +413,15 @@ function updateRunHud() {
   if (practice) {
     const label = 'P · ' + practiceEnemies[enemyIndex].name + ' · ' + run.enemies.length + '/' + maxEnemiesPerWave + ' · Right-click to spawn';
     if (spawnInfo.textContent !== label) spawnInfo.textContent = label;
-    spawnInfo.hidden = false;
+    hide(spawnInfo, false);
   }
   const score = practice ? 'Test Grounds · F cycle · E cast · R reset'
     : 'Wave ' + run.wave + ' · Score ' + run.score + bonus + ' · Enemies left ' + run.enemies.length;
   if (runScore.dataset.pickup !== String(Boolean(recentCoins))) runScore.dataset.pickup = String(Boolean(recentCoins));
   if (runScore.textContent !== score) runScore.textContent = score;
-  wavePrompt.hidden = run.phase !== 'prepare';
+  hide(wavePrompt, run.phase !== 'prepare');
   const hint = pickupHint(run, position, rotation.yaw);
-  coinHint.hidden = !hint;
+  hide(coinHint, !hint);
   if (coinHint.textContent !== hint) coinHint.textContent = hint;
   if (wavePrompt.hidden) return;
   const prompt = preparationPrompt(run);
@@ -486,7 +494,7 @@ function createSpawnGuide(B, scene) {
   return () => {
     const preview = isPlaying() ? spawnPreview(run, position, rotation.yaw) : null;
     if (!preview && label.hidden) return;
-    label.hidden = !preview;
+    hide(label, !preview);
     if (preview) {
       const text = preview.direction + ' Enemy arrival';
       if (label.textContent !== text) label.textContent = text;
@@ -519,7 +527,7 @@ function createBlinkGuide(B, scene) {
   ring.isPickable = false;
   return () => {
     const destination = isPlaying() && !runePhase ? blinkPreview(run, position, rotation.yaw) : null;
-    text.hidden = !destination;
+    hide(text, !destination);
     ring.setEnabled(Boolean(destination && destination !== position));
     if (!destination) return;
     const distance = Math.hypot(destination.x - position.x, destination.z - position.z);
@@ -592,7 +600,7 @@ function createImpactView(B, scene) {
   }
   function update(seconds) {
     markerLeft = Math.max(0, markerLeft - seconds);
-    marker.hidden = !markerLeft || !isPlaying();
+    hide(marker, !markerLeft || !isPlaying());
     for (const effect of pool) {
       if (!effect.left) continue;
       effect.left = Math.max(0, effect.left - seconds);
@@ -795,6 +803,8 @@ function pauseRun() {
 
 function updateControls() {
   const playing = isPlaying();
+  pacing.reset();
+  statsLabel.hidden = true;
   entry.hidden = playing;
   controls.hidden = !playing;
   reticle.hidden = !playing;
@@ -808,7 +818,7 @@ function updateControls() {
       status.textContent = practice ? readyText : 'Paused · Wave ' + run.wave + ' · Health ' + run.health + ' · Score ' + run.score;
     }
     damageLeft = 0;
-    damage.hidden = true;
+    hide(damage, true);
     for (const marker of warnings.children) marker.hidden = true;
   }
   hud.hidden = !playing;
@@ -872,6 +882,9 @@ async function start() {
 
     const engine = new babylon.Engine(canvas, true);
     const scene = new babylon.Scene(engine);
+    scene.skipPointerMovePicking = true;
+    scene.skipPointerDownPicking = true;
+    scene.skipPointerUpPicking = true;
     scene.clearColor = new babylon.Color4(0.68, 0.82, 0.86, 1);
     const light = new babylon.HemisphericLight('sky light', new babylon.Vector3(-0.45, 1, -0.45), scene);
     light.intensity = 0.95;
@@ -1079,7 +1092,15 @@ async function start() {
 
     engine.runRenderLoop(() => {
       if (isPlaying()) {
-        const { seconds, steps, dt } = simulationFrame(engine.getDeltaTime());
+        const ms = engine.getDeltaTime();
+        const stats = pacing.sample(ms, webcamState === 'ready');
+        if (stats?.scale) engine.setHardwareScalingLevel(1 / stats.scale);
+        if (stats?.fps && showStats.checked) {
+          statsLabel.hidden = false;
+          statsLabel.textContent = stats.fps + ' FPS' +
+            (webcamState === 'ready' ? ' · Hand tracking ' + stats.scans + '/s' : '');
+        }
+        const { seconds, steps, dt } = simulationFrame(ms);
         const beforeStep = run;
         rotation = mouseLook.apply(rotation, seconds);
         for (let i = 0; i < steps && run.health; i++) simulateStep(dt);
