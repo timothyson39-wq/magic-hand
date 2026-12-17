@@ -29,7 +29,12 @@ class Model {
   scaling = { set() {} };
   emissiveColor = { set() {} };
   convertToFlatShadedMesh() {}
+  subMeshes = [{}];
+  setVerticesData() {}
+  setIndices() {}
+  getVertexBuffer() { return { updateDirectly() {} }; }
   freezeWorldMatrix() {}
+  freeze() {}
   setEnabled() {}
   static MergeMeshes(parts) { assert.ok(parts.length); return new Model(); }
 }
@@ -55,7 +60,7 @@ async function boot(t, search = '') {
   class Scene { render() {} async whenReadyAsync() {} }
   const build = () => new Model();
   const B = {
-    Engine, Scene, Color4: Model, Vector3: Model, StandardMaterial: Model,
+    Engine, Scene, ShaderMaterial: Model, Color4: Model, Vector3: Model, StandardMaterial: Model,
     UniversalCamera: Model, HemisphericLight: Model, Mesh: Model, TransformNode: Model,
     Color3: { FromHexString: build, Black: build },
     MeshBuilder: { CreateDisc: build, CreateSphere: build, CreateBox: build, CreateGround: build, CreateCylinder: build, CreateTorus: build },

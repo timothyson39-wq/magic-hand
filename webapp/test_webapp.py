@@ -100,6 +100,8 @@ class RunHistoryTests(AccountTestCase):
                 source = response.get_data(as_text=True)
             for module in re.findall(r"""from\s+['"](\.[^'"]+\.mjs)['"]""", source):
                 pending.append(urljoin(path, module))
+        self.assertIn("/arena/magic.mjs", visited)
+        self.assertIn("/arena/pacing.mjs", visited)
         self.assertIn("/arena/field.mjs", visited)
         self.assertIn("/arena/sound.mjs", visited)
         self.assertIn("/gesture.mjs", visited)

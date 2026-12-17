@@ -10,6 +10,7 @@ export function createPacing() {
   }
   return {
     reset() { reset(); slow = stable = 0; },
+    get underLoad() { return level > 0; },
     scan() { scans++; },
     sample(ms, tracking) {
       if (!tracking && level) {

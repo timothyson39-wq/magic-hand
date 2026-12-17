@@ -14,6 +14,7 @@ const files = new Map([
   ['/arena/arena.mjs', ['../arena/arena.mjs', 'text/javascript']],
   ['/arena/sound.mjs', ['../arena/sound.mjs', 'text/javascript']],
   ['/arena/pacing.mjs', ['../arena/pacing.mjs', 'text/javascript']],
+  ['/arena/magic.mjs', ['../arena/magic.mjs', 'text/javascript']],
   ['/arena/field.mjs', ['../arena/field.mjs', 'text/javascript']],
   ['/arena/movement.mjs', ['../arena/movement.mjs', 'text/javascript']],
   ['/arena/swordsman.mjs', ['../arena/swordsman.mjs', 'text/javascript']],

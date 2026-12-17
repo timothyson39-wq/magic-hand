@@ -1,13 +1,14 @@
+import { createMagic } from './magic.mjs';
 import { createPacing } from './pacing.mjs';
 import { combatSounds, createSound } from './sound.mjs';
 import { buildField } from './field.mjs';
 import { advancePlayer, arena, createMouseLook, eyeLevel, simulationFrame, takeOff } from './movement.mjs';
-import { advanceEncounter, attackWarnings, barrierFeedback, battleMage, burstPreview, castBarrier, castBurst, duel, moveAroundEnemies } from './swordsman.mjs';
+import { advanceEncounter, attackWarnings, barrierFeedback, burstPreview, castBarrier, castBurst, duel, moveAroundEnemies } from './swordsman.mjs';
 import { createEnemyView } from './swordsman-model.mjs';
 import { createHandCamera } from '../hand-camera.mjs';
 import { classifyPose, createLabDetector } from '../gesture.mjs';
 import { createRuneTrail } from '../rune-trail.mjs';
-import { advanceFireballs, advanceLightning, castFireball, castLightning, emberSample, lightningPreview, spellImpacts } from './fireball.mjs';
+import { advanceFireballs, advanceLightning, castFireball, castLightning, lightningPreview, spellImpacts } from './fireball.mjs';
 import {
   practiceEnemies, spawnPracticeEnemy, maxEnemiesPerWave,
   collectCoins, createRun, pickupHint, pickupNotice, preparationPrompt, recordCombatTime, spawnPreview, startNextWave,
@@ -127,7 +128,7 @@ setLookSpeed(100);
 let position = { x: 0, z: -5 };
 let rotation = { yaw: 0, pitch: 0 };
 let run = createRun({ practice });
-let lightning;
+let magic;
 let impacts;
 let account;
 let runId;
@@ -217,13 +218,14 @@ function notifyRune(message) {
 }
 const handCamera = createHandCamera(handPreview, {
   shouldTrack: isPlaying,
+  conserveWhenIdle: () => pacing.underLoad,
   onStatus(state, message, mode) {
     const lostCamera = state === 'off' && webcamState === 'ready' && isPlaying();
     webcamState = state;
     cameraButton.textContent = state === 'off' ? 'Enable webcam' : 'Disable webcam';
     cameraStatus.textContent = mode === 'fallback' ? 'Webcam ready · compatibility mode (15 FPS tracking).'
       : state === 'ready' ? 'Webcam ready for gestures and runes.'
-      : message === 'Camera off' ? cameraInstructions : message;
+      : message === 'Camera off' && !practice ? cameraInstructions : message;
     if (lostCamera) pauseRun();
     else if (state === 'off') resetGesture();
     updateBarrierHud();
@@ -241,9 +243,9 @@ const handCamera = createHandCamera(handPreview, {
     if (gesture.burst) {
       const previous = run;
       run = castBurst(run, position);
-      if (run !== previous) sound.play('burst');
+      if (run !== previous) { sound.play('burst'); magic.cast('Burst'); }
     }
-    if (gesture.barrier.cast) run = castBarrier(run);
+    if (gesture.barrier.cast) { run = castBarrier(run); magic.cast('Barrier'); }
     runePhase = gesture.phase;
     drawTrail(gesture.stroke, null, gesture.phase, tip);
     if (gesture.result === 'matched') {
@@ -334,7 +336,10 @@ function fireStoredSpell() {
     return notifyRune(spell + ' kept · Press N to start combat');
   }
   releaseSelectedSpell();
-  if (spell && !run.slots[selected]) sound.play(spell === 'Heal' ? 'heal' : 'cast');
+  if (!run.slots[selected]) {
+    magic.cast(spell);
+    sound.play(spell === 'Heal' ? 'heal' : 'cast');
+  }
 }
 
 function releaseSelectedSpell() {
@@ -383,7 +388,7 @@ function releaseSelectedSpell() {
     const hits = spellImpacts(run, strike.run);
     impacts.show(hits, 'bolt');
     run = strike.run;
-    lightning.flash(position, rotation, strike.end);
+    magic.flash(position, rotation, strike.end);
     notifyRune(hits.length ? 'Lightning Bolt · ' + hits[0].lost + ' damage' : practice ? 'Lightning Bolt cast' : 'Lightning Bolt missed');
     updateSlots();
     updateRunHud();
@@ -411,7 +416,7 @@ function updateRunHud() {
   }
   const bonus = recentCoins ? ' (+' + recentCoins.points + ')' : '';
   if (practice) {
-    const label = 'P · ' + practiceEnemies[enemyIndex].name + ' · ' + run.enemies.length + '/' + maxEnemiesPerWave + ' · Right-click to spawn';
+    const label = 'P · ' + practiceEnemies[enemyIndex].name + ' · ' + run.enemies.length + '/' + maxEnemiesPerWave + ' · Right-click';
     if (spawnInfo.textContent !== label) spawnInfo.textContent = label;
     hide(spawnInfo, false);
   }
@@ -581,173 +586,21 @@ function createBurstView(babylon, scene) {
   };
 }
 
-function createImpactView(B, scene) {
+function createImpactView() {
   const marker = document.querySelector('#hit-marker');
-  const pool = [];
-  const duration = 0.27;
-  let markerLeft = 0;
-  const materials = {};
-  for (const [kind, tint] of [['bolt', '#9eeaff'], ['fire', '#ffbe62']]) {
-    const surface = new B.StandardMaterial(kind + ' sparks', scene);
-    surface.disableLighting = true;
-    surface.emissiveColor = B.Color3.FromHexString(tint);
-    materials[kind] = surface;
-  }
-  function createSpark() {
-    const mesh = B.MeshBuilder.CreateBox('impact spark', { width: 0.07, height: 0.17, depth: 0.07 }, scene);
-    mesh.isPickable = false;
-    return mesh;
-  }
-  function update(seconds) {
-    markerLeft = Math.max(0, markerLeft - seconds);
-    hide(marker, !markerLeft || !isPlaying());
-    for (const effect of pool) {
-      if (!effect.left) continue;
-      effect.left = Math.max(0, effect.left - seconds);
-      const t = 1 - effect.left / duration;
-      const radius = 0.3 + t * 0.58;
-      effect.parts.forEach((mesh, i) => {
-        mesh.setEnabled(effect.left > 0);
-        if (!effect.left) return;
-        const angle = i * Math.PI / 4;
-        const height = 1.35 + t * (i % 2 ? 1.2 : 0.45) - 0.8 * t * t;
-        mesh.position.set(effect.x + Math.cos(angle) * radius, height, effect.z + Math.sin(angle) * radius);
-        mesh.rotation.set(angle, t * 4, t * 5);
-        mesh.scaling.set(1 - t, 1 - t, 1 - t);
-      });
-    }
-  }
+  let left = 0;
   return {
     show(hits, kind) {
       if (!hits.length) return;
       marker.dataset.result = hits.some(hit => hit.defeated) ? 'defeat' : 'hit';
-      markerLeft = duration;
-      if (reducedEffects.checked) return;
-      for (const hit of hits) {
-        let effect = pool.find(item => !item.left);
-        if (!effect) {
-          if (pool.length >= 8) break;
-          effect = { parts: Array.from({ length: 8 }, createSpark) };
-          pool.push(effect);
-        }
-        Object.assign(effect, { x: hit.x, z: hit.z, left: duration });
-        for (const mesh of effect.parts) mesh.material = materials[kind];
-      }
-    },
-    update,
-    clear() { update(duration); },
-  };
-}
-
-function createLightningView(babylon, scene) {
-  const V = babylon.Vector3;
-  const material = (name, color) => {
-    const surface = new babylon.StandardMaterial(name, scene);
-    surface.disableLighting = true;
-    surface.emissiveColor = babylon.Color3.FromHexString(color);
-    return surface;
-  };
-  const core = material('lightning core', '#e2faff');
-  const glow = material('lightning halo', '#379cff');
-  const meshes = [];
-  const duration = 0.23;
-  glow.alpha = 0.35;
-  function clear() {
-    for (const { mesh } of meshes) mesh.dispose();
-    meshes.length = 0;
-  }
-  function arc(start, end, steps, radius) {
-    const width = Math.min(0.32, V.Distance(start, end) * 0.055);
-    const path = Array.from({ length: steps + 1 }, (_, index) => {
-      const t = index / steps;
-      const point = V.Lerp(start, end, t);
-      if (!index || index === steps) return point;
-      const jitter = () => (Math.random() * 2 - 1) * width * Math.sin(Math.PI * t);
-      return point.add(new V(jitter(), jitter(), jitter()));
-    });
-    for (const surface of reducedEffects.checked ? [core] : [core, glow]) {
-      const mesh = babylon.MeshBuilder.CreateTube('lightning', {
-        path, radius: surface === core ? radius : radius * 3, tessellation: 6,
-      }, scene);
-      mesh.material = surface;
-      mesh.isPickable = false;
-      meshes.push({ mesh, remaining: duration });
-    }
-    return path;
-  }
-  return {
-    clear,
-    flash(player, { yaw, pitch }, end) {
-      const target = new V(end.x, end.y, end.z);
-      const eye = new V(player.x, eyeLevel(player), player.z);
-      const right = new V(Math.cos(yaw), 0, -Math.sin(yaw));
-      const up = new V(Math.sin(yaw) * Math.sin(pitch), Math.cos(pitch), Math.cos(yaw) * Math.sin(pitch));
-      const source = V.Lerp(eye, target, 0.04).add(right.scale(0.32)).subtract(up.scale(0.24));
-      if (reducedEffects.checked) {
-        arc(source, target, 1, 0.012);
-        return;
-      }
-      const path = arc(source, target, 16, 0.018);
-      const spread = Math.min(0.85, V.Distance(eye, target) * 0.12);
-      for (const i of [4, 8, 11]) {
-        const tip = path[i + 3].add(right.scale((i === 8 ? -1 : 1) * spread)).add(up.scale(spread * 0.4));
-        arc(path[i], tip, 6, 0.007);
-      }
-    },
-    jump(source, target) {
-      const start = new V(source.x, 1.4, source.z);
-      const end = new V(target.x, 1.4, target.z);
-      if (reducedEffects.checked) {
-        arc(start, end, 1, 0.018);
-        return;
-      }
-      const path = arc(start, end, 12, 0.028);
-      arc(path[4], path[8].add(new V(0, 0.4, 0)), 5, 0.012);
-      arc(path[7], path[10].subtract(new V(0, 0.32, 0)), 5, 0.009);
+      left = .27;
+      magic.impact(hits, kind);
     },
     update(seconds) {
-      for (let i = meshes.length - 1; i >= 0; i--) {
-        const part = meshes[i];
-        part.remaining -= seconds;
-        if (part.remaining <= 0) {
-          part.mesh.dispose();
-          meshes.splice(i, 1);
-        } else {
-          part.mesh.visibility = Math.min(1, 2 * part.remaining / duration);
-        }
-      }
+      left = Math.max(0, left - seconds);
+      hide(marker, !left || !isPlaying());
     },
-  };
-}
-
-function createProjectileView(babylon, scene, name, diameter, color, trail = []) {
-  const meshes = [];
-  const materials = [color, ...trail].map(tint => {
-    const surface = new babylon.StandardMaterial(name + ' glow', scene);
-    surface.emissiveColor = babylon.Color3.FromHexString(tint);
-    surface.disableLighting = true;
-    return surface;
-  });
-  return (shots) => {
-    while (meshes.length < shots.length) {
-      meshes.push(materials.map(surface => {
-        const mesh = babylon.MeshBuilder.CreateSphere(name, { diameter, segments: 8 }, scene);
-        mesh.material = surface;
-        mesh.isPickable = false;
-        return mesh;
-      }));
-    }
-    meshes.forEach((parts, index) => {
-      const shot = shots[index];
-      parts.forEach((mesh, i) => {
-        const sample = !shot || (i && reducedEffects.checked) ? null
-          : trail.length ? emberSample(shot, position, i) : shot.position;
-        mesh.setEnabled(Boolean(sample));
-        if (!sample) return;
-        mesh.position.set(sample.x, sample.y, sample.z);
-        if (trail.length) mesh.scaling.set(sample.scale, sample.scale, sample.scale);
-      });
-    });
+    clear() { left = 0; marker.hidden = true; },
   };
 }
 
@@ -809,7 +662,7 @@ function updateControls() {
   controls.hidden = !playing;
   reticle.hidden = !playing;
   if (!playing) hasteEdges.hidden = true;
-  if (!playing) impacts?.clear();
+  if (!playing) { impacts?.clear(); magic?.clear(); }
   warnings.hidden = !playing;
   if (!playing) {
     if (run.health && !enter.disabled) {
@@ -894,11 +747,8 @@ async function start() {
     buildField(babylon, scene);
     const renderEnemies = createEnemyView(babylon, scene);
     const renderCoins = createCoinView(babylon, scene);
-    const renderFireballs = createProjectileView(babylon, scene, 'fireball', 0.32, '#fff1ac',
-      ['#ffb43e', '#ff8828', '#f45b22', '#db401b']);
-    const renderOrbs = createProjectileView(babylon, scene, 'mage orb', battleMage.orbRadius * 2, '#ff5eb7');
-    lightning = createLightningView(babylon, scene);
-    impacts = createImpactView(babylon, scene);
+    magic = createMagic(babylon, scene, reducedEffects, canvas);
+    impacts = createImpactView();
     const renderBurst = createBurstView(babylon, scene);
     const renderBlinkGuide = createBlinkGuide(babylon, scene);
     const renderSpawnGuide = createSpawnGuide(babylon, scene);
@@ -999,7 +849,7 @@ async function start() {
           run = createRun({ practice });
           position = { x: 0, z: -5 };
           rotation = { yaw: 0, pitch: 0 };
-          lightning.clear();
+          magic.clear();
           impacts.clear();
           resetGesture();
           notifyRune('Practice reset');
@@ -1058,7 +908,6 @@ async function start() {
     window.addEventListener('resize', () => engine.resize());
 
     function simulateStep(seconds) {
-      lightning.update(seconds);
       const startPosition = position;
       const moved = advancePlayer(position, movementInput(), seconds);
       const clear = moveAroundEnemies(position, moved, run.enemies);
@@ -1070,7 +919,7 @@ async function start() {
         if (noticeLeft <= 0) notifyRune('');
       }
       if (!run.health) {
-        lightning.clear();
+        magic.clear();
         run = { ...run, fireballs: [], chains: [], orbs: [] };
         finishEncounter(practice ? 'Practice ended. Restart with an empty room and 50 health.' : runSummary(run));
       } else if (run.fireballs.length) {
@@ -1085,7 +934,7 @@ async function start() {
         const result = advanceLightning(run, seconds);
         impacts.show(spellImpacts(run, result.run), 'bolt');
         run = result.run;
-        for (const { source, target } of result.arcs) lightning.jump(source, target);
+        for (const { source, target } of result.arcs) magic.jump(source, target);
       }
       if (run.health) run = collectCoins(run, position);
     }
@@ -1111,6 +960,7 @@ async function start() {
         updateBarrierHud();
         renderWarnings(seconds, run.health < beforeStep.health);
         impacts.update(seconds);
+        if (run.health) magic.render(run, position, rotation, seconds);
         if (soundButton.getAttribute('aria-pressed') === 'true') {
           for (const cue of combatSounds(beforeStep, run)) sound.play(cue);
         }
@@ -1118,8 +968,6 @@ async function start() {
         renderCoins(run.coins, seconds);
       }
       renderEnemies(run.enemies);
-      renderFireballs(run.fireballs);
-      renderOrbs(run.orbs);
       renderBurst(run);
       renderBlinkGuide();
       renderSpawnGuide();

@@ -65,7 +65,7 @@ test('hiding the tab cancels pending camera permission and releases a late strea
   }
 });
 
-function cameraFixture(t, frameType) {
+function cameraFixture(t, frameType, conserveWhenIdle) {
   t.after(() => camera.stop());
   function stub(name, value) {
     const original = Object.getOwnPropertyDescriptor(globalThis, name);
@@ -108,7 +108,7 @@ function cameraFixture(t, frameType) {
     reply(data = { landmarks: [], worldLandmarks: [] }) { this.onmessage({ data }); }
   });
   const camera = createHandCamera(video, {
-    onStatus() {}, onFrame: (_, now) => results.push(now),
+    conserveWhenIdle, onStatus() {}, onFrame: (_, now) => results.push(now),
   });
   return {
     camera, messages, results,
@@ -118,7 +118,7 @@ function cameraFixture(t, frameType) {
     tick(time, fresh = true) {
       clock = time;
       if (fresh) presented(time, { mediaTime: time / 1000 });
-      frame(time);
+      frame?.(time);
     },
   };
 }
@@ -183,4 +183,19 @@ test('direct frames avoid bitmap conversion and fall back inside the same worker
   assert.deepEqual(f.messages, [0, 29, 70]);
   assert.deepEqual(f.results, [0, 70]);
   assert.ok(!worker.terminated);
+});
+
+test('idle savings end with the first hand and stay off through a short tracking gap', async t => {
+  const f = cameraFixture(t, undefined, () => true);
+  const worker = await f.start();
+  await f.tick(0);
+  worker.reply();
+  await f.tick(33);
+  await f.tick(66);
+  worker.reply({ landmarks: [[]] });
+  await f.tick(99);
+  worker.reply();
+  await f.tick(132);
+  worker.reply();
+  assert.deepEqual(f.messages, [0,66,99,132]);
 });

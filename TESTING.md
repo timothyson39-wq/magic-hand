@@ -18,13 +18,15 @@ Entering without a webcam shows how to reach the camera control with Esc. Permis
 
 ## Camera frame pacing
 
-Enable **Show FPS and hand tracking rate** in the arena settings. Compare the same view with the camera off and on in Chrome. Draw each rune, test Barrier and Burst, and repeat with four enemies. The overlay counts rendered frames and fresh tracking results per second. After sustained slow frames with tracking, the 3D view can drop to 90% then 80% resolution. It recovers in steps after eight steady seconds per step. Turning the webcam off restores full resolution on resume. Check the preview and trail stay aligned.
+Enable **Show FPS and hand tracking rate** in the arena settings. Compare the same view with the camera off and on in Chrome. Draw each rune, test Barrier and Burst, and repeat with four enemies. The overlay counts rendered frames and fresh tracking results per second. During sustained slowdown, one second without a detected hand lets the worker drop to 15 scans per second. The first detected hand restores the normal 30 scans per second target. After sustained slow frames with tracking, the 3D view can drop to 90% then 80% resolution. It recovers in steps after eight steady seconds per step. Turning the webcam off restores full resolution on resume. Check the preview and trail stay aligned.
 
 The December 17 synthetic check at 1280 × 720 used the actual worker with a moving shape on a 640 × 480 stream. A 12-second sample after warmup with repeated Fireball and Lightning casts measured 0.41 ms per bitmap capture on the original build and 0.01 ms per direct capture after the camera change. Actual hand recognition and laptop performance need a physical webcam check.
 
+A second comparison used four continuously replenished enemies, Fireball, Lightning and Heal, with a 3840 × 2160 render buffer in the in-app browser. The original 07fd00a and the updated build each ran for 12 seconds after 2.5 seconds of warmup. Render loop averages were 240.1 and 239.7 FPS respectively. The 95th percentile frame interval was 4.7 and 4.6 ms. Tracking averaged 24.2 and 25.5 results/s. Neither run recorded intervals over 25 ms. This is a synthetic stress check, not a measure of physical display refresh, camera driver overhead or live-hand accuracy.
+
 ## Reduced spell effects
 
-The entry and pause menu follows the device's reduced-motion preference until the player overrides it for the tab. Reduced effects remove Blink zoom and flash, impact sparks and Fireball tails. Bolt uses single lines and Burst shows one fixed floor ring. Attack warnings remain visible. The entry test checks system changes and manual override. Compare all four spells visually in both modes on the target laptop.
+The entry and pause menu follows the device's reduced-motion preference until the player overrides it for the tab. Reduced effects remove casting circles, Blink zoom and flash, impact sparks and Fireball tails. Bolt uses single lines and Burst shows one fixed floor ring. Attack warnings remain visible. The entry test checks system changes and manual override. Compare all four spells visually in both modes on the target laptop.
 
 ## Drag-look clicks
 
