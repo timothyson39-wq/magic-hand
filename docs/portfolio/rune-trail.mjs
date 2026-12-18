@@ -1,15 +1,18 @@
-export function createRuneTrail(canvas, video) {
+export function createRuneTrail(canvas, video, maxWidth = Infinity) {
   const brush = canvas.getContext('2d');
   let painted = false;
   return (stroke, landmarks, phase, tip) => {
     const visible = Boolean(stroke?.length || landmarks?.length || (phase === 'aiming' && tip));
     if (!visible && !painted) return;
     painted = visible;
-    if (canvas.width !== video.videoWidth) canvas.width = video.videoWidth;
-    if (canvas.height !== video.videoHeight) canvas.height = video.videoHeight;
+    const scale = Math.min(1, maxWidth / (video.videoWidth || 1));
+    const width = Math.round(video.videoWidth * scale);
+    const height = Math.round(video.videoHeight * scale);
+    if (canvas.width !== width) canvas.width = width;
+    if (canvas.height !== height) canvas.height = height;
     brush.clearRect(0, 0, canvas.width, canvas.height);
     if (!canvas.width || !canvas.height) return;
-    const unit = Math.max(0.65, canvas.height / 480);
+    const unit = Math.max(0.5, canvas.height / 480);
     function ring(x, y, radius, color) {
       brush.beginPath();
       brush.arc(x * canvas.width, y * canvas.height, radius * unit, 0, Math.PI * 2);

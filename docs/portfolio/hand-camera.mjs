@@ -34,13 +34,14 @@ export function createFrameGate() {
   };
 }
 
-export function createHandCamera(video, { onFrame, onStatus, shouldTrack = () => true }) {
+export function createHandCamera(video, { onFrame, onStatus, shouldTrack = () => true, conserveWhenIdle = () => false }) {
   let stream;
   let tracker;
   let worker;
   let startupTimer;
   let videoCallback;
   let animation;
+  let watchdog;
   let generation = 0;
   let session = 0;
   let active = false;
@@ -50,6 +51,7 @@ export function createHandCamera(video, { onFrame, onStatus, shouldTrack = () =>
     if (videoCallback !== undefined) video.cancelVideoFrameCallback(videoCallback);
     videoCallback = undefined;
     clearTimeout(startupTimer);
+    clearInterval(watchdog);
     worker?.terminate();
     worker = undefined;
   }
@@ -96,19 +98,26 @@ export function createHandCamera(video, { onFrame, onStatus, shouldTrack = () =>
       onStatus('loading', 'Loading hand tracking…');
       const gate = createFrameGate();
       let pending;
-      let lastScan = -Infinity;
+      let nextScan = -Infinity;
+      let direct = typeof globalThis.VideoFrame === 'function';
       let videoTime;
+      let lastHand = -Infinity;
       const useVideoFrames = typeof video.requestVideoFrameCallback === 'function';
-      function presented(_, metadata) {
+      function presented(now, metadata) {
         if (activeSession !== session) return;
         videoTime = metadata.mediaTime;
         videoCallback = video.requestVideoFrameCallback(presented);
+        frame(now);
       }
       function ready() {
         clearTimeout(startupTimer);
         onStatus('ready', 'Looking for a hand', worker ? 'worker' : 'fallback');
-        if (useVideoFrames) videoCallback = video.requestVideoFrameCallback(presented);
-        animation = requestAnimationFrame(frame);
+        if (useVideoFrames) {
+          videoCallback = video.requestVideoFrameCallback(presented);
+          // No animation-frame polling on high-refresh displays. A frozen
+          // stream never calls presented(), so keep a low-rate stall check.
+          watchdog = setInterval(() => frame(performance.now()), 500);
+        } else animation = requestAnimationFrame(frame);
       }
       async function fallback() {
         if (activeSession !== session) return;
@@ -131,7 +140,9 @@ export function createHandCamera(video, { onFrame, onStatus, shouldTrack = () =>
         const job = { now, generation };
         pending = job;
         try {
-          const bitmap = await createImageBitmap(video);
+          // A transferable VideoFrame can share the camera's backing store.
+          // On unsupported devices retry with bitmaps, still in the worker.
+          const bitmap = direct ? new VideoFrame(video) : await createImageBitmap(video);
           if (activeSession !== session || pending !== job || generation !== job.generation || !shouldTrack()) {
             bitmap.close();
             if (pending === job) pending = undefined;
@@ -144,18 +155,27 @@ export function createHandCamera(video, { onFrame, onStatus, shouldTrack = () =>
             throw error;
           }
         } catch {
-          if (pending === job) failWorker();
+          if (pending === job) rejectFrame();
         }
+      }
+      function rejectFrame() {
+        if (!direct || !pending) return failWorker();
+        direct = false;
+        pending = undefined;
       }
       function receive({ data }) {
         if (activeSession !== session || !worker) return;
-        if (data.failed) return failWorker();
+        if (data.failed) return rejectFrame();
         if (data.ready) return ready();
         const job = pending;
         pending = undefined;
         if (!job || generation !== job.generation || !shouldTrack()
             || performance.now() - job.now > maxResultAgeMs) return;
         try {
+          if (data.landmarks?.length) {
+            lastHand = job.now;
+            nextScan = Math.min(nextScan, job.now + 1000/30);
+          }
           onFrame(data, job.now);
         } catch {
           stop('Tracking stopped unexpectedly. Try restarting the camera.');
@@ -172,13 +192,17 @@ export function createHandCamera(video, { onFrame, onStatus, shouldTrack = () =>
             return;
           }
           // Skip intermediate frames instead of queuing gestures behind a slow scan.
-          const interval = 1000 / (worker ? 30 : fallbackFps);
-          if (action === 'process' && !pending && now - lastScan >= interval - 2) {
-            lastScan = now;
+          // Under load, skip alternate camera frames only after a full
+          // second without a hand. Restore normal cadence on first detection.
+          const idle = now - lastHand > 1000 && conserveWhenIdle();
+          const interval = 1000 / (worker && !idle ? 30 : fallbackFps);
+          // Allow small presentation jitter without accumulating a backlog.
+          if (action === 'process' && !pending && now >= nextScan - (worker ? 6 : 2)) {
+            nextScan = Math.max(nextScan, now - 3) + interval;
             if (worker) scan(now);
             else onFrame(tracker.detectForVideo(video, now), now);
           }
-          if (activeSession === session) animation = requestAnimationFrame(frame);
+          if (activeSession === session && !useVideoFrames) animation = requestAnimationFrame(frame);
         } catch {
           stop('Tracking stopped unexpectedly. Try restarting the camera.');
         }
