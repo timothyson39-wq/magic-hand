@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="The IS218 Creative Project research and development plan for Magic Hand, a webcam-controlled fantasy survival game.">
+  <meta name="description" content="The IS218 Creative Project research, playtests and results for Magic Hand, a webcam-controlled fantasy survival game.">
   <title>Magic Hand | Creative Project Research</title>
   <link rel="stylesheet" href="styles.css?v=play">
   <link rel="stylesheet" href="play.css">
@@ -16,10 +16,10 @@
       <div class="page-links">
         <a href="portfolio/">Final project</a>
         <a href="#research">Research</a>
-        <a href="#plan">Project plan</a>
+        <a href="#plan">Development</a>
         <a href="https://timothyson39-wq.github.io/career-research/">Career research</a>
         <a href="https://timothyson39-wq.github.io/portfolio/">Portfolio</a>
-        <a href="https://github.com/timothyson39-wq/magic-hand/tree/plan">GitHub</a>
+        <a href="https://github.com/timothyson39-wq/magic-hand/tree/progress">GitHub</a>
       </div>
       <a class="play-link" href="portfolio/arena/">Play Magic Hand</a>
     </nav>
@@ -31,9 +31,9 @@
         <p class="eyebrow">IS218 &nbsp; / &nbsp; Creative research</p>
         <h1 id="site-title">Magic Hand</h1>
         <a class="play-link play-hero" href="portfolio/arena/" aria-label="Play Magic Hand now">Play now</a>
-        <p class="requirements">Guest demo · Desktop Chrome · Webcam for spells</p>
+        <p class="requirements">Desktop Chrome · Guest play · Webcam optional in Test Grounds</p>
         <p class="intro">Draw runes with your hand, aim with your mouse and survive waves of enemies in a first-person fantasy arena.</p>
-        <div class="hero-links"><a href="portfolio/">Explore the final project</a><a href="#research">Read the research</a></div>
+        <div class="hero-links"><a href="portfolio/">Explore the final project</a><a href="portfolio/arena/?mode=practice">Try Test Grounds</a><a href="#research">Read the research</a></div>
       </div>
     </section>
 
@@ -42,67 +42,65 @@
         <h2 id="casting-title">How casting works</h2>
         <div class="cards">
           <article class="card">
-            <h3>Instant gesture</h3>
-            <p>Close an open palm into a fist to cast <strong>Barrier</strong> immediately. Open a fist to trigger <strong>Arcane Burst</strong>.</p>
+            <h3>Instant gestures</h3>
+            <p>Show an open palm and close it into a fist to cast <strong>Barrier</strong>. For <strong>Arcane Burst</strong>, hold a fist until the purple icon says “Open.” Open your palm to push back enemies inside the ring.</p>
           </article>
           <article class="card">
-            <h3>Stored rune</h3>
-            <p>Extend your index finger from a fist and draw a rune. A recognized rune fills one of five slots. Select a slot with a number key and left-click to cast its spell once.</p>
+            <h3>Stored runes</h3>
+            <p>Start with a fist. Extend your index finger and hold it still until drawing begins. Draw a rune, then close your fist to fill the first empty slot. Scroll or press <strong>1–5</strong> to select a spell. Press <strong>E</strong> or left-click to cast.</p>
           </article>
         </div>
+        <dl class="plan-list">
+          <div>
+            <dt>Attack</dt>
+            <dd>Draw an <strong>L</strong> for Fireball to deal 100 damage to one target. Draw a <strong>Z</strong> for Lightning Bolt to deal 50 damage each to as many as four nearby enemies.</dd>
+          </div>
+          <div>
+            <dt>Recover and reposition</dt>
+            <dd>Draw a <strong>V</strong> for Heal to restore up to 25 HP. Draw a line <strong>from left to right</strong> for Blink to teleport up to five meters forward.</dd>
+          </div>
+          <div>
+            <dt>Move faster and jump higher</dt>
+            <dd>Draw <strong>&gt;</strong> for five seconds of Haste. Draw an <strong>upside-down V</strong> for Leap. Jump with <strong>Space</strong> and cast Leap in midair for a double jump.</dd>
+          </div>
+        </dl>
+        <p><strong>Try it without a webcam.</strong> Open <a href="portfolio/arena/?mode=practice">Test Grounds</a> and press <strong>F</strong> to cycle through the six stored spells. Press <strong>P</strong> to choose an enemy and right-click to spawn up to four. Press <strong>R</strong> to clear the arena and reset to 50 HP so you can test Heal.</p>
       </section>
 
       <section class="section" id="research" aria-labelledby="research-title">
         <h2 id="research-title">Research</h2>
         <p class="question">Can a laptop webcam recognize intentional casts quickly enough for real-time combat?</p>
+        <p>In my playtests, I could draw a Fireball without triggering Barrier, block a Battle Mage’s projectile and jump over a Heavy Knight’s slam. The L for Fireball still required a fairly precise turn.</p>
         <dl class="sources">
           <div>
-            <dt>Google AI Edge · MediaPipe Hand Landmarker</dt>
-            <dd>MediaPipe provides hand landmarks and handedness. Its web example runs detection synchronously, so the prototype will check whether tracking interrupts smooth gameplay. <a href="https://developers.google.com/edge/mediapipe/solutions/vision/hand_landmarker?tab=Web">Hand Landmarker documentation</a></dd>
+            <dt>How the game reads a hand</dt>
+            <dd><a href="https://developers.google.com/edge/mediapipe/solutions/vision/hand_landmarker?tab=Web">MediaPipe Hand Landmarker</a> supplies the positions of the joints and fingertips. The game tracks one hand, recognizes changes in pose and follows the index fingertip while drawing. Camera frames stay on the player’s device.</dd>
           </div>
           <div>
-            <dt>Wobbrock, Wilson and Li · $1 Unistroke Recognizer (2007)</dt>
-            <dd>The recognizer compares a two-dimensional stroke with templates. That makes it a candidate for an initial set of distinct, single-stroke runes. <a href="https://depts.washington.edu/acelab/proj/dollar/index.html">Authors’ project and paper</a></dd>
+            <dt>How the game reads a rune</dt>
+            <dd>I studied the <a href="https://depts.washington.edu/acelab/proj/dollar/index.html">$1 Unistroke Recognizer</a> by Wobbrock, Wilson and Li as an example of template matching. Magic Hand uses <a href="https://github.com/timothyson39-wq/magic-hand/blob/progress/lab/gesture.mjs">direction and turn checks</a> so that a V and an upside-down V can trigger different spells.</dd>
           </div>
         </dl>
-        <p class="muted">Source review recorded on <time datetime="2026-12-11">December 11, 2026</time>.</p>
-        <p><strong>Design decision.</strong> Use hand-pose transitions for instant spells and fingertip paths for stored runes. Keep webcam processing on the player’s device.</p>
-        <p><strong>Assumptions to test.</strong> The laptop can track a drawing hand under different conditions, distinguish similar runes, and respond quickly enough during combat. Prototype measurements are pending.</p>
+        <h3>What changed after playtesting</h3>
+        <p>Raising my index finger sometimes added an unwanted upward stroke to the start of an L. The game now waits for a steady fingertip before drawing. I also found a horizontal stroke hard to draw consistently for Leap, so I switched it to an upside-down V.</p>
+        <p>With the webcam on, the arena sometimes stuttered. The game now sends camera frames directly to a background worker on supported browsers and adjusts the 3D resolution during sustained slowdowns. The latest build felt smoother in my webcam playtest.</p>
+        <p>In a separate 12-second test with four enemies and a simulated camera feed, average rendering stayed near 240 FPS in both builds. Preparing each frame took about 0.01 ms in the new build, down from 0.39 ms. That test measured processing time. Recognition accuracy across different hands and lighting conditions remains an open question.</p>
+        <p class="doc-links"><a href="https://github.com/timothyson39-wq/magic-hand/blob/progress/TESTING.md">Test methods and results</a><a href="https://github.com/timothyson39-wq/magic-hand/blob/progress/ARCHITECTURE.md">Technical design</a></p>
       </section>
 
       <section class="section" id="plan" aria-labelledby="plan-title">
-        <h2 id="plan-title">Project plan</h2>
-        <p>A grid delivery game offered a smaller build, and Scrap Rush offered repeatable survival rounds. Magic Hand keeps the small, repeatable arena and adds a casting mechanic players can learn and master.</p>
-        <dl class="plan-list">
-          <div>
-            <dt>Dream</dt>
-            <dd>A replayable arena game where practicing gesture spells helps players survive longer.</dd>
-          </div>
-          <div>
-            <dt>Promise · proposed first playable slice</dt>
-            <dd>One arena, one Swordsman enemy type, one instant spell, and one stored rune. Clear a wave, collect a coin, and see your score when the run ends.</dd>
-          </div>
-          <div>
-            <dt>Experiment · planned</dt>
-            <dd>Use a browser test page to compare gestures and runes in normal and dim light. Measure accuracy, response time, and unintended casts. Repeat key trials in the arena to check gameplay performance.</dd>
-          </div>
-        </dl>
-        <p class="doc-links">
-          <a href="https://github.com/timothyson39-wq/magic-hand/blob/plan/SPEC.md">Full specification</a>
-          <a href="https://github.com/timothyson39-wq/magic-hand/blob/plan/ARCHITECTURE.md">Technical plan</a>
-          <a href="https://github.com/timothyson39-wq/magic-hand/blob/plan/TESTING.md">Test plan</a>
-        </p>
-      </section>
-
-      <section class="section" aria-labelledby="review-title">
-        <h2 id="review-title">Review 1 record</h2>
+        <h2 id="plan-title">Development</h2>
+        <p>I chose a small, repeatable survival arena so I could test one idea at a time. The first playable version paired a Swordsman with Barrier and Fireball. Later waves added groups of enemies, ranged attacks and ground slams, giving players reasons to practice different spells.</p>
+        <p>The <a href="portfolio/arena/">live game</a> runs in guest mode. The <a href="https://github.com/timothyson39-wq/magic-hand/blob/progress/README.md#sign-in-and-save-runs">local Flask version</a> also supports accounts, settings and private run history.</p>
+        <h3 id="review-title">Project reviews</h3>
         <ul class="review-list">
-          <li><strong>Changed</strong> — Documented the game concept, casting decisions, and proposed first playable slice.</li>
-          <li><strong>Checked</strong> — Reviewed the two original technical sources linked above.</li>
-          <li><strong>Next</strong> — Ask a classmate to explain the two casting approaches from this page. Record their feedback, make a change, and repeat the check.</li>
+          <li><a href="https://github.com/timothyson39-wq/magic-hand/blob/7592dffd546b914364808f49638ae0f8833aef2f/ROADMAP.md">Review 1 · Original planning checklist</a></li>
+          <li><a href="https://github.com/timothyson39-wq/magic-hand/blob/progress/REVIEW-2.md">Review 2 · First working game</a></li>
+          <li><a href="https://github.com/timothyson39-wq/magic-hand/blob/progress/REVIEW-3.md">Review 3 · Integrated game and accounts</a></li>
+          <li><a href="https://github.com/timothyson39-wq/magic-hand/blob/progress/REVIEW-4.md">Review 4 · Testing and handoff</a></li>
         </ul>
-        <p class="muted">Career Research is linked in the navigation. Peer feedback and live return-link verification are pending.</p>
-        <a href="https://github.com/timothyson39-wq/magic-hand/blob/plan/ROADMAP.md">Full Review 1 checklist</a>
+        <p><strong>December 17 update.</strong> Test Grounds now supports enemy spawning and keyboard spell practice. Casting circles display each rune, and the arena settings include an optional FPS and hand tracking display.</p>
+        <p class="doc-links"><a href="portfolio/">Explore the final project</a><a href="https://github.com/timothyson39-wq/magic-hand/tree/progress">Game source code</a></p>
       </section>
     </div>
   </main>
